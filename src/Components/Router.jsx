@@ -6,6 +6,8 @@ import MyPageDashboard from "../Pages/wedding-platform/MyPageDashboard";
 import InvitationView from "../Pages/wedding-platform/InvitationView";
 import InvitationVideoView from "../Pages/wedding-platform/InvitationVideoView";
 import AdminCustomerCreate from "../Pages/wedding-platform/AdminCustomerCreate";
+import MarketPage from "../Pages/market/MarketPage";
+import LedgerPage from "../Pages/ledger/LedgerPage";
 import { RouteMeta } from "../utils/pageMeta";
 
 export default function Router() {
@@ -26,6 +28,17 @@ export default function Router() {
 
                 {/* 관리자 계정 발급 */}
                 <Route path="/admin/wedding" element={<AdminCustomerCreate />} />
+
+                {/* 시장 페이지: 탭 '시장 심리'(VIX · 공포탐욕지수 · MDD) / '연도별 수익률' */}
+                <Route path="/market" element={<MarketPage tab="sentiment" />} />
+                <Route path="/market-sentiment" element={<MarketPage tab="sentiment" />} />
+                <Route path="/market/returns" element={<MarketPage tab="returns" />} />
+                <Route path="/market/marketcap" element={<MarketPage tab="marketcap" />} />
+                <Route path="/market/calculator" element={<MarketPage tab="calculator" />} />
+                <Route path="/market/etf" element={<MarketPage tab="etf" />} />
+
+                {/* 가계부 (지금은 브라우저에만 저장) */}
+                <Route path="/ledger" element={<LedgerPage />} />
 
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

@@ -1,13 +1,20 @@
 {
   "default": {
-    "title": "MyPad 모바일 청첩장",
-    "description": "모바일 청첩장 · 식전영상. 직접 만들고 링크 하나로 전하세요."
+    "title": "MyPad",
+    "description": "MyPad 사이트"
   },
   "routes": [
     { "path": "/mypage/login", "title": "모바일 청첩장 로그인", "description": "내 청첩장을 관리하세요" },
     { "path": "/mypage", "title": "모바일 청첩장 마이페이지", "description": "내 청첩장을 관리하세요" },
     { "path": "/invite/video/:slug", "title": "식전영상", "description": "저희의 이야기를 영상으로 담았습니다" },
     { "path": "/invite/:slug", "title": "결혼식에 초대합니다", "description": "모바일 청첩장" },
-    { "path": "/admin/wedding", "title": "청첩장 고객 계정 발급", "description": "관리자 페이지" }
+    { "path": "/admin/wedding", "title": "청첩장 고객 계정 발급", "description": "관리자 페이지" },
+    { "path": "/ledger", "title": "공동 가계부", "description": "둘이 같이 쓰는 가계부. 초대 링크로 들어와 가입하면 누가 얼마 썼는지 함께 보여요" },
+    { "path": "/market", "title": "시장 심리 | 공포탐욕지수 · VIX · S&P 500 · 나스닥", "description": "CNN 공포탐욕지수, VIX, S&P 500 · 나스닥 고점 대비 하락률과 지난 급락을 한눈에", "image": "https://mypad.kr/og/market.png" },
+    { "path": "/market/returns", "title": "지수별 과거 수익률 | S&P 500 · 나스닥 · 코스피 최근 30년", "description": "S&P 500 · 나스닥 · 코스피가 최근 30년 동안 해마다 얼마나 오르고 떨어졌는지 차트와 함께 한눈에", "image": "https://mypad.kr/og/market-returns.png" },
+    { "path": "/market/calculator", "title": "지수별 미래 수익 계산 | S&P 500 · 나스닥 · S&P500 2배 · 나스닥 2배 · 코스피", "description": "지금 S&P 500 · 나스닥 · S&P500 2배 · 나스닥 2배 · 코스피에 넣으면 앞으로 얼마가 될까? 지난 30년 평균 수익률로 예상 평가금액을 계산해요", "image": "https://mypad.kr/og/market-returns.png" },
+    { "path": "/market/marketcap", "title": "전 세계 시가총액 순위 TOP 100 | PER · PBR · 배당", "description": "애플 · 엔비디아 · 삼성전자까지, 전 세계 · 뉴욕증권거래소 · 나스닥 · 코스피 시가총액 1~100위 기업의 PER · PBR · 배당수익률을 한눈에", "image": "https://mypad.kr/og/market-cap.png" },
+    { "path": "/market/etf", "title": "인기 ETF | S&P500 · 나스닥100 · 배당 · 커버드콜 · 파킹형", "description": "TIGER · KODEX 미국S&P500부터 VOO · QQQM · SCHD, 커버드콜 · CD금리 · 미국30년국채까지 인기 ETF의 상장 · 분류 · 총보수 · 분배율과 1 · 3 · 5 · 10년 등락을 한눈에" },
+    { "path": "/market-sentiment", "title": "시장 심리 | 공포탐욕지수 · VIX · S&P 500 · 나스닥", "description": "CNN 공포탐욕지수, VIX, S&P 500 · 나스닥 고점 대비 하락률과 지난 급락을 한눈에", "image": "https://mypad.kr/og/market.png" }
   ]
 }
