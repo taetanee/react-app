@@ -12,7 +12,7 @@ import * as api from '../../api/ledger';
 // 사람마다 색(ledger_user.color)이 있어 목록 맨 앞 '주체'를 그 색으로 보여준다. 내 이름 · 색은 위쪽 '내 설정'에서 바꾼다.
 // 내역마다 누가 적었는지 남고(표의 '주체'), 같은 가계부 사람은 서로의 내역을 보고 고칠 수 있다.
 // 예전에 이 브라우저(localStorage)에만 저장한 내역이 있으면 로그인 뒤 서버로 옮길 수 있게 띄운다.
-// 넓은 화면은 왼쪽 표 · 오른쪽 입력. 휴대폰(720px 이하)은 거르기 → 목록이고, 아래 고정된 '입력' 버튼을 누르면 입력 칸이 아래에서 올라온다.
+// 넓은 화면은 스프레드시트처럼 표에서 바로 적고 고친다(LedgerSheet). 휴대폰(720px 이하)은 거르기 → 목록이고, 아래 고정된 '입력' 버튼을 누르면 입력 칸이 아래에서 올라온다.
 
 const STORE_KEY = 'mypad.ledger.v1'; // 서버 저장 전, 브라우저에만 저장하던 곳 (옮기기용)
 const KINDS = ['용돈', '공동비'];
@@ -273,6 +273,97 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-tabs button { font: inherit; font-size: 14px; font-weight: 700; min-height: 42px; border: none; border-radius: 9px; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .lg-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .lg-hint { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+
+/* 한 달 예산 (시트 한 장): PC 는 가운데 좁은 카드, 휴대폰은 화면 가득 + 아래 버튼 고정 */
+.lg-bd-wrap { max-width: 600px; }
+.lg-bd { overflow: hidden; --bd-line: #dcdbd5; --bd-head: #f1f1ee; }
+@media (prefers-color-scheme: dark) { .lg-bd { --bd-line: #3a3a36; --bd-head: #232321; } }
+.lg-bd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 24px 22px 16px; }
+.lg-bd-head h1 { margin: 0; font-size: 22px; font-weight: 800; }
+.lg-bd-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+.lg-bd-total { text-align: right; }
+.lg-bd-total span { display: block; font-size: 12px; color: var(--text-muted); }
+.lg-bd-total strong { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.lg-bd-sheet { border-top: 1px solid var(--bd-line); }
+.lg-bd-grp, .lg-bd-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 40px; align-items: center; border-bottom: 1px solid var(--bd-line); }
+.lg-bd-grp { background: var(--bd-head); }
+.lg-bd-grp input { font-weight: 800; }
+.lg-bd-sub { padding: 0 12px; text-align: right; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lg-bd-sheet input { font: inherit; font-size: 15px; color: var(--text-primary); background: transparent; border: 0; border-radius: 0; outline: none;
+  height: 44px; padding: 0 14px; min-width: 0; box-sizing: border-box; }
+.lg-bd-sheet input::placeholder { color: var(--text-muted); opacity: .6; }
+.lg-bd-sheet input:focus { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
+.lg-bd-sheet input.is-num { text-align: right; border-left: 1px solid var(--bd-line); font-variant-numeric: tabular-nums; }
+.lg-bd-x { font: inherit; font-size: 16px; line-height: 1; color: var(--text-muted); background: none; border: 0; border-radius: 8px; width: 32px; height: 32px;
+  margin: 0 auto; cursor: pointer; opacity: 0; }
+.lg-bd-grp:hover .lg-bd-x, .lg-bd-row:hover .lg-bd-x, .lg-bd-grp:focus-within .lg-bd-x, .lg-bd-row:focus-within .lg-bd-x, .lg-bd-x:focus-visible { opacity: 1; }
+.lg-bd-x:hover { color: var(--danger); background: var(--grid); }
+.lg-bd-add { font: inherit; font-size: 13px; font-weight: 700; color: var(--accent); background: none; border: 0; height: 40px; padding: 0 14px; cursor: pointer; text-align: left; width: 100%; }
+.lg-bd-add.is-group { border-top: 1px solid var(--bd-line); height: 48px; }
+.lg-bd-add:hover { background: var(--soft); }
+.lg-bd-add:focus-visible, .lg-bd-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lg-bd-foot { padding: 14px 22px 22px; border-top: 1px solid var(--bd-line); display: flex; flex-direction: column; gap: 10px; }
+.lg-bd-btns { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 720px) {
+  .lg-bd-wrap { padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
+  .lg-bd { border: 0; border-radius: 0; }
+  .lg-bd-head { padding: 20px 16px 14px; }
+  .lg-bd-sheet input { font-size: 16px; } /* iOS 는 16px 보다 작은 칸을 누르면 확대한다 */
+  .lg-bd-x { opacity: 1; }
+  .lg-bd-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .lg-bd-btns .lg-btn { flex: 1; min-height: 52px; font-size: 16px; border-radius: 14px; }
+  .lg-bd-btns .lg-btn.is-ghost { flex: 0 0 auto; }
+}
+
+/* 넓은 화면: 스프레드시트 입력 (입력 칸이 없으니 한 단) */
+.lg-grid.is-sheet { grid-template-columns: minmax(0, 1fr); }
+/* 칸마다 선이 있는 격자 · 왼쪽 행 번호 · 위 회색 머리글 · 고른 칸은 굵은 테두리 (엑셀 · 구글 시트처럼) */
+.lg-sheet-box { --sh-line: #dcdbd5; --sh-head: #f1f1ee; --sh-head-on: #dbe7f7; overflow: auto; max-height: calc(100vh - 220px); border-radius: 14px; }
+@media (prefers-color-scheme: dark) { .lg-sheet-box { --sh-line: #3a3a36; --sh-head: #232321; --sh-head-on: #1e3350; } }
+.lg-sheet { width: 100%; min-width: 960px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.lg-sheet th, .lg-sheet td { border-right: 1px solid var(--sh-line); border-bottom: 1px solid var(--sh-line); }
+.lg-sheet tr > :last-child { border-right: 0; }
+.lg-sheet thead th { position: sticky; top: 0; z-index: 2; height: 30px; padding: 0 8px; text-align: center; font-size: 12px; font-weight: 600;
+  color: var(--text-secondary); background: var(--sh-head); white-space: nowrap; }
+.lg-sheet td { padding: 0; height: 32px; vertical-align: middle; background: var(--surface); }
+/* 행 번호 (맨 왼쪽): 지금 고르고 있는 줄은 파랗게 */
+.lg-sheet .lg-rn { position: sticky; left: 0; z-index: 1; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--sh-head); }
+.lg-sheet thead .lg-rn { z-index: 3; }
+.lg-sheet tbody tr:focus-within .lg-rn { background: var(--sh-head-on); color: var(--accent); font-weight: 800; }
+.lg-sheet tr.is-dirty .lg-rn { box-shadow: inset 3px 0 0 var(--accent); }
+.lg-sheet tr.is-err .lg-rn { box-shadow: inset 3px 0 0 var(--danger); color: var(--danger); }
+.lg-sheet tr.is-err td:not(.lg-rn) { background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+.lg-sheet tr.is-new .lg-rn { color: var(--accent); font-size: 15px; }
+.lg-sheet .lg-sheet-by { padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.lg-sheet .lg-sheet-by .lg-person { font-size: 11px; padding: 3px 7px; }
+.lg-cell { font: inherit; font-size: 13.5px; color: var(--text-primary); background: transparent; border: 0; border-radius: 0; outline: none; display: block;
+  width: 100%; height: 32px; padding: 0 7px; margin: 0; box-sizing: border-box; min-width: 0; }
+.lg-cell::placeholder { color: var(--text-muted); opacity: .55; }
+.lg-cell:focus { position: relative; z-index: 1; background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
+.lg-cell.is-num { text-align: right; }
+select.lg-cell { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 20px; background-repeat: no-repeat; background-position: right 6px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6' viewBox='0 0 9 6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%239a998f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.lg-cell[type="date"] { line-height: 32px; }
+.lg-cell[type="date"]::-webkit-calendar-picker-indicator { opacity: .35; cursor: pointer; }
+.lg-cell[type="date"]:focus::-webkit-calendar-picker-indicator, .lg-cell[type="date"]:hover::-webkit-calendar-picker-indicator { opacity: .8; }
+/* 지우기 · 추가 버튼: 마우스를 올리거나 그 줄을 고를 때만 */
+.lg-sheet td.lg-sheet-act { text-align: center; }
+.lg-sheet-btn { font: inherit; font-size: 15px; line-height: 1; color: var(--text-muted); background: none; border: 0; border-radius: 6px; cursor: pointer;
+  min-width: 26px; height: 24px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; opacity: 0; }
+.lg-sheet tr:hover .lg-sheet-btn, .lg-sheet tr:focus-within .lg-sheet-btn, .lg-sheet-btn.is-add, .lg-sheet-btn.is-del { opacity: 1; }
+.lg-sheet-btn:hover { color: var(--danger); background: var(--grid); }
+.lg-sheet-btn.is-add { color: var(--accent); }
+.lg-sheet-btn.is-add:hover { color: #fff; background: var(--accent); }
+.lg-sheet-btn.is-del { font-size: 11.5px; font-weight: 800; color: #fff; background: var(--danger); }
+.lg-sheet-btn:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
+.lg-sheet-empty { padding: 14px 12px !important; text-align: center; font-size: 13px; color: var(--text-muted); }
+/* 맨 아래 합계 줄 */
+.lg-sheet tfoot td { position: sticky; bottom: 0; z-index: 2; height: 34px; padding: 0 7px; background: var(--sh-head); font-weight: 800; border-bottom: 0;
+  border-top: 2px solid var(--sh-line); }
+.lg-sheet tfoot .lg-rn { z-index: 3; }
+.lg-sheet tfoot .is-num { text-align: right; font-size: 14px; }
+.lg-sheet-manage { padding: 12px 16px; border-top: 1.5px solid var(--border); }
+@media (prefers-color-scheme: dark) { .lg-cell[type="date"] { color-scheme: dark; } }
 
 @media (max-width: 720px) {
   .lg-wrap { padding: 16px 14px 96px; }
@@ -671,7 +762,154 @@ function ProfilePanel({ me, myColor, onMe, onFail, onClose }) {
   );
 }
 
-function LedgerBook({ me, onMe, onLogout }) {
+// ── 넓은 화면: 스프레드시트처럼 표에서 바로 적고 고친다 ──
+// 칸마다 입력 칸. 줄을 벗어나면(다른 줄 · 바깥 누르기) 또는 Enter 로 저장, Esc 는 되돌리기.
+// 맨 아래 '새 줄'에 적고 Enter 면 추가되고, 날짜 · 구분 · 항목 · 결제수단은 다음 새 줄에 그대로 남는다.
+// ↑ ↓ 는 금액 · 내용 · 비고 칸에서 위아래 줄로 (날짜 · 고르기 칸은 화살표로 값이 바뀌어서 뺀다)
+const SHEET_KEYS = ['date', 'amount', 'memo', 'kind', 'cat', 'pay', 'note'];
+const ARROW_COLS = ['amount', 'memo', 'note'];
+const toDraft = x => ({ date: x.date, amount: x.amount ? won(x.amount) : '', memo: x.memo || '', kind: x.kind, cat: x.cat || '', pay: x.pay || '', note: x.note || '' });
+const sameDraft = (a, b) => SHEET_KEYS.every(k => a[k] === b[k]);
+const newSeed = (date, prev) => ({ date, amount: '', memo: '', note: '', kind: prev?.kind ?? KINDS[0], cat: prev?.cat ?? BASE_CATS[0], pay: prev?.pay ?? '' });
+
+function SheetRow({ index, entry, seed, person, payNames, onSave, onDelete, onNav, onError }) {
+  const isNew = !entry;
+  const base = useMemo(() => (entry ? toDraft(entry) : seed), [entry, seed]);
+  const [d, setD] = useState(base);
+  useEffect(() => { setD(base); }, [base]); // 저장 · 다시 불러오기 뒤에는 새 값으로
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [askDel, setAskDel] = useState(false);
+  const dirty = !sameDraft(d, base);
+  const set = (k, v) => { setD(x => ({ ...x, [k]: v })); setErr(''); };
+
+  // 저장. quiet: 새 줄을 금액 없이 벗어날 때는 아무 말 없이 둔다
+  const commit = async (quiet = false) => {
+    if (busy || !dirty) return !busy;
+    const amount = Number(digits(d.amount));
+    if (isNew && !amount && (quiet || (!d.memo.trim() && !d.note.trim()))) return true;
+    const say = m => { setErr(m); onError(m); return false; };
+    if (!amount) return say('금액을 넣어 주세요.');
+    if (!d.date) return say('날짜를 넣어 주세요.');
+    setBusy(true);
+    setErr('');
+    try {
+      await onSave(entry?.id, { amount, memo: d.memo.trim(), note: d.note.trim(), date: d.date, kind: d.kind, cat: d.cat.trim() || '기타', pay: d.pay });
+      return true;
+    } catch (e) {
+      return say(e?.message || '저장하지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onKeyDown = e => {
+    const col = e.target.dataset?.col;
+    if (e.key === 'Escape') { e.preventDefault(); setD(base); setErr(''); setAskDel(false); return; }
+    if (e.key === 'Enter' && col) {
+      e.preventDefault();
+      commit().then(ok => { if (ok) onNav(isNew ? index : index + 1, isNew ? 'amount' : col); });
+      return;
+    }
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && ARROW_COLS.includes(col)) {
+      e.preventDefault();
+      onNav(index + (e.key === 'ArrowUp' ? -1 : 1), col);
+    }
+  };
+  // 줄 밖으로 초점이 나가면 저장
+  const onBlur = e => {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    setAskDel(false);
+    if (dirty) commit(isNew);
+  };
+
+  const payList = uniq([...(d.pay && !payNames.includes(d.pay) ? [d.pay] : []), ...payNames]);
+  const cls = [isNew && 'is-new', dirty && 'is-dirty', err && 'is-err'].filter(Boolean).join(' ');
+  return (
+    <tr data-row={index} className={cls || undefined} onKeyDown={onKeyDown} onBlur={onBlur} title={err || undefined} aria-busy={busy}>
+      <td className="lg-rn" aria-label={isNew ? '새 줄' : undefined}>{isNew ? '+' : index + 1}</td>
+      <td className="lg-sheet-by">{isNew ? null : person}</td>
+      <td><input className="lg-cell" type="date" data-col="date" aria-label="날짜" value={d.date} onChange={e => set('date', e.target.value)} /></td>
+      <td>
+        <input
+          className="lg-cell is-num" data-col="amount" aria-label="금액" inputMode="numeric" autoComplete="off" placeholder={isNew ? '금액' : ''} value={d.amount}
+          onChange={e => { const v = digits(e.target.value); set('amount', v ? won(Number(v)) : ''); }}
+        />
+      </td>
+      <td><input className="lg-cell" data-col="memo" aria-label="내용" autoComplete="off" placeholder={isNew ? '내용' : ''} value={d.memo} onChange={e => set('memo', e.target.value)} /></td>
+      <td>
+        <select className="lg-cell" data-col="kind" aria-label="구분" value={d.kind} onChange={e => set('kind', e.target.value)} style={{ color: KIND_COLOR[d.kind] }}>
+          {KINDS.map(k => <option key={k} value={k}>{k}</option>)}
+        </select>
+      </td>
+      <td><input className="lg-cell" data-col="cat" aria-label="항목" list="lg-cat-list" autoComplete="off" maxLength={30} value={d.cat} onChange={e => set('cat', e.target.value)} /></td>
+      <td>
+        <select className="lg-cell" data-col="pay" aria-label="결제수단" value={d.pay} onChange={e => set('pay', e.target.value)}>
+          <option value="">없음</option>
+          {payList.map(n => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </td>
+      <td><input className="lg-cell" data-col="note" aria-label="비고" autoComplete="off" maxLength={500} value={d.note} onChange={e => set('note', e.target.value)} /></td>
+      <td className="lg-sheet-act">
+        {isNew ? (
+          <button type="button" className="lg-sheet-btn is-add" onClick={() => commit().then(ok => ok && onNav(index, 'amount'))} disabled={busy} aria-label="새 줄 추가" title="추가 (Enter)">↵</button>
+        ) : askDel ? (
+          <button type="button" className="lg-sheet-btn is-del" onClick={() => onDelete(entry.id)} aria-label="정말 지우기">지우기</button>
+        ) : (
+          <button type="button" className="lg-sheet-btn" onClick={() => setAskDel(true)} aria-label="이 줄 지우기" title="지우기">×</button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function LedgerSheet({ rows, seed, personOf, payNames, cats, onSave, onDelete, onError, emptyText, allTotal }) {
+  const total = rows.reduce((a, x) => a + x.amount, 0);
+  const boxRef = useRef(null);
+  const nav = (i, col) => {
+    const el = boxRef.current?.querySelector(`tr[data-row="${i}"] [data-col="${col}"]`);
+    if (el) { el.focus(); el.select?.(); }
+  };
+  return (
+    <>
+    <div className="lg-sheet-box" ref={boxRef}>
+      <datalist id="lg-cat-list">{cats.map(c => <option key={c} value={c} />)}</datalist>
+      <table className="lg-sheet">
+        <caption className="lg-sr">내역 표. 칸에 바로 적고, Enter 나 다른 줄로 옮기면 저장돼요. Esc 는 되돌리기</caption>
+        <colgroup>
+          <col style={{ width: 40 }} /><col style={{ width: 74 }} /><col style={{ width: 132 }} /><col style={{ width: 112 }} /><col />
+          <col style={{ width: 86 }} /><col style={{ width: 108 }} /><col style={{ width: 118 }} /><col style={{ width: '17%' }} /><col style={{ width: 56 }} />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" className="lg-rn"><span className="lg-sr">번호</span></th>
+            <th scope="col">주체</th><th scope="col">날짜</th><th scope="col">금액</th><th scope="col">내용</th>
+            <th scope="col">구분</th><th scope="col">항목</th><th scope="col">결제수단</th><th scope="col">비고</th><th scope="col"><span className="lg-sr">지우기</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((x, i) => (
+            <SheetRow key={x.id} index={i} entry={x} person={personOf(x.by)} payNames={payNames} onSave={onSave} onDelete={onDelete} onNav={nav} onError={onError} />
+          ))}
+          {emptyText && <tr><td className="lg-rn" /><td colSpan={9} className="lg-sheet-empty">{emptyText}</td></tr>}
+          <SheetRow key="new" index={rows.length} seed={seed} payNames={payNames} onSave={onSave} onDelete={() => {}} onNav={nav} onError={onError} />
+        </tbody>
+        {/* 합계 줄: 스크롤해도 아래에 붙어 있다. 거른 경우 '고른 합계 / 그 달 전체' */}
+        <tfoot>
+          <tr>
+            <td className="lg-rn" />
+            <td colSpan={2}>합계 <small className="lg-muted" style={{ fontWeight: 600 }}>{rows.length}건</small></td>
+            <td className="is-num">{won(total)}</td>
+            <td colSpan={6} className="lg-muted" style={{ fontWeight: 600 }}>{allTotal !== total ? `그 달 전체 ${won(allTotal)}` : ''}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    </>
+  );
+}
+
+function LedgerBook({ me, onMe, onLogout, onBudget }) {
   const [members, setMembers] = useState(me.members || []); // 같이 쓰는 사람들 [{id, name}]
   const nameOf = id => members.find(m => m.id === id)?.name ?? '–';
   // 사람 색: 고른 색, 없으면 가입 순서대로 기본 색
@@ -831,6 +1069,41 @@ function LedgerBook({ me, onMe, onLogout }) {
     }
   };
 
+  // 넓은 화면 표 입력: 새 줄의 기본값 (날짜는 보고 있는 달: 이번 달이면 오늘, 아니면 그 달 1일)
+  const [seed, setSeed] = useState(() => newSeed(today()));
+  useEffect(() => {
+    const date = ymOf(today()) === ym ? today() : `${ym}-01`;
+    setSeed(s => (ymOf(s.date) === ym ? s : newSeed(date, s)));
+  }, [ym]);
+  const saveSheet = async (id, item) => {
+    let saved;
+    try {
+      saved = id ? await api.updateEntry(id, item) : await api.createEntry(item);
+    } catch (e) {
+      if (e?.code === 1003) onLogout();
+      throw e;
+    }
+    const prev = id ? entries.find(x => x.id === id) : null;
+    const row = prev ? { ...prev, ...item } : { ...item, ...saved };
+    setEntries(list => {
+      const rest = list.filter(x => x.id !== row.id);
+      return ymOf(row.date) === ym ? [...rest, row].sort(byDate) : rest;
+    });
+    setServerCats(l => uniq([...l, row.cat]));
+    if (!id) setSeed(newSeed(item.date, item)); // 다음 새 줄: 날짜 · 구분 · 항목 · 결제수단은 그대로
+    // 표 입력은 그 자리에 머문다: 다른 달 날짜로 넣었으면 알려만 준다
+    if (ymOf(row.date) !== ym) showToast(`${ymLabel(ymOf(row.date))}에 저장했어요.`);
+  };
+  const deleteSheet = async id => {
+    try {
+      await api.deleteEntry(id);
+    } catch (e) {
+      if (e?.code === 1003) { onLogout(); return; }
+      if (e?.code !== 1008) { showToast(e?.message || '지우지 못했어요.', false); return; } // 1008: 이미 지워짐
+    }
+    setEntries(list => list.filter(x => x.id !== id));
+  };
+
   // 결제수단 고르기: 없음 + 내 결제수단 (+ 고치는 내역에 적힌 다른 결제수단)
   const payNames = myPays.map(x => x.name);
   const payOptions = [
@@ -874,6 +1147,7 @@ function LedgerBook({ me, onMe, onLogout }) {
           </div>
         </header>
         <div className="lg-user">
+          <button type="button" className="lg-btn is-ghost lg-small" onClick={onBudget}><span aria-hidden="true">📋</span> 한 달 예산</button>
           <button type="button" className="lg-btn is-ghost lg-small" onClick={copyInvite}><span aria-hidden="true">🔗</span> 초대 링크 복사</button>
           <button type="button" className="lg-btn is-ghost lg-small" onClick={() => setRenameOpen(v => !v)} aria-expanded={renameOpen}><span aria-hidden="true">⚙️</span> 내 설정</button>
           <button type="button" className="lg-btn is-ghost lg-small" onClick={onLogout}><span aria-hidden="true">👋</span> 로그아웃</button>
@@ -888,7 +1162,7 @@ function LedgerBook({ me, onMe, onLogout }) {
           </div>
         )}
 
-        <div className="lg-grid">
+        <div className={`lg-grid${mobile ? '' : ' is-sheet'}`}>
           {/* 골라 보기 */}
           <section className="lg-side" aria-label={`${ymLabel(ym)} 내역`}>
             <div className="lg-card lg-filters">
@@ -908,6 +1182,15 @@ function LedgerBook({ me, onMe, onLogout }) {
                 <div className="lg-loading" aria-busy="true">불러오는 중…</div>
               ) : loadError ? (
                 <div className="lg-empty">{loadError}<br /><button type="button" className="lg-btn is-ghost" style={{ marginTop: 10 }} onClick={reload}>다시 불러오기</button></div>
+              ) : !mobile ? (
+                // 넓은 화면: 스프레드시트 (휴대폰은 아래 목록 + 입력 시트 그대로)
+                <LedgerSheet
+                  rows={shown} seed={seed} personOf={id => <Person id={id} />} payNames={payNames} cats={cats}
+                  onSave={saveSheet} onDelete={deleteSheet} onError={m => showToast(m, false)} allTotal={monthSum}
+                  emptyText={shown.length > 0 ? '' : monthRows.length === 0
+                    ? `${ymLabel(ym)} 내역이 없어요. 아래 새 줄에 바로 적어 보세요.`
+                    : <>고른 조건에 맞는 내역이 없어요. <button type="button" className="lg-link-btn" onClick={resetFilters}>거르기 풀기</button></>}
+                />
               ) : shown.length === 0 ? (
                 <div className="lg-empty">
                   {monthRows.length === 0
@@ -980,11 +1263,11 @@ function LedgerBook({ me, onMe, onLogout }) {
             </div>
 
             {/* 합계: 거른 경우 '고른 합계 / 그 달 전체' */}
-            <div className="lg-sum" aria-live="polite">
+            {mobile && <div className="lg-sum" aria-live="polite">
               <strong aria-label={filtered ? `${won(sum)}원, 전체 ${won(monthSum)}원` : undefined}>
                 {won(sum)}원{filtered && <small className="lg-sum-all"> / {won(monthSum)}원</small>}
               </strong>
-            </div>
+            </div>}
             {summaryOpen && (
               <SummaryModal
                 title={`${ymLabel(ym)} 요약`}
@@ -1001,7 +1284,17 @@ function LedgerBook({ me, onMe, onLogout }) {
 
           {/* 빠른 입력 */}
           {mobile && sheetOpen && <button type="button" className="lg-backdrop" aria-label="입력 닫기" onClick={dismissSheet} />}
-          <form
+          {/* 넓은 화면은 표에서 바로 적으니 입력 칸 대신 결제수단 관리만 (항목은 표의 항목 칸에 새 이름을 적으면 된다) */}
+          {!mobile && (
+            <details className="lg-card lg-manage lg-sheet-manage">
+              <summary>결제수단 추가 · 지우기</summary>
+              <div className="lg-manage-body">
+                <PaySet pays={myPays} value={seed.pay || NO_PAY} onChange={v => setSeed(s => ({ ...s, pay: v === NO_PAY ? '' : v }))} onAdd={addPay} onDelete={deletePay} />
+                <p className="lg-hint" style={{ margin: 0 }}>항목은 표의 항목 칸에 새 이름을 바로 적으면 추가돼요.</p>
+              </div>
+            </details>
+          )}
+          {mobile && <form
             className={`lg-card lg-form${sheetOpen ? ' is-open' : ''}`} onSubmit={submit} aria-label={editingId ? '내역 고치기' : '내역 추가'}
             {...(mobile ? { role: 'dialog', 'aria-modal': true, 'aria-hidden': !sheetOpen } : {})}
           >
@@ -1046,7 +1339,7 @@ function LedgerBook({ me, onMe, onLogout }) {
             </div>
             {error && <p className="lg-err" role="alert">{error}</p>}
             {editingId && <button type="button" className="lg-btn is-danger" onClick={remove} disabled={saving}>이 내역 지우기</button>}
-          </form>
+          </form>}
         </div>
       </div>
 
@@ -1059,6 +1352,145 @@ function LedgerBook({ me, onMe, onLogout }) {
         </div>
       )}
     </>
+  );
+}
+
+// ── 한 달 예산 (시안 A '시트 한 장'): 묶음(회색 줄 · 소계) 아래 항목 | 금액 두 칸. 금액은 만 원 단위 ──
+// 가입하며 새 가계부를 만들면 바로 열리고(건너뛰기 가능), 나중에는 위쪽 '한 달 예산' 버튼으로 연다.
+// 서버에는 원으로 저장하고 통째로 바꾼다. 같이 쓰는 사람 모두 같은 예산을 본다
+const MAN = 10000;
+const NO_MEMBERS = []; // 늘 같은 배열 (예산을 다시 불러오지 않게)
+let budgetSeq = 0;
+const bKey = () => { budgetSeq += 1; return `b${budgetSeq}`; };
+const budgetTemplate = members => [
+  ['공동 저축', ['적금', '투자']],
+  ['공동 고정비', ['관리비', '인터넷', '보험']],
+  ['공동 변동비', ['식비 · 생필품', '비상금']],
+  ['개인 용돈', members.length ? members.map(m => m.name) : ['']],
+].map(([name, items]) => ({ key: bKey(), name, items: items.map(n => ({ key: bKey(), name: n, amount: '' })) }));
+// 서버 목록 [{group, name, amount(원)}] → 묶음별 (저장한 순서대로)
+const budgetGroups = items => {
+  const groups = [];
+  items.forEach(x => {
+    let g = groups[groups.length - 1];
+    if (!g || g.name !== x.group) { g = { key: bKey(), name: x.group, items: [] }; groups.push(g); }
+    const man = Math.round((x.amount || 0) / MAN);
+    g.items.push({ key: bKey(), name: x.name, amount: man ? String(man) : '' });
+  });
+  return groups;
+};
+const budgetNum = v => Number(digits(v || '')) || 0;
+
+function BudgetSheet({ isNew, members, onDone, onLogout }) {
+  const [groups, setGroups] = useState(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const boxRef = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    api.getBudget()
+      .then(r => alive && setGroups(r?.items?.length ? budgetGroups(r.items) : budgetTemplate(members)))
+      .catch(e => {
+        if (!alive) return;
+        if (e?.code === 1003) { onLogout(); return; }
+        setGroups(budgetTemplate(members)); // 못 불러와도 적을 수는 있게 (저장할 때 다시 알려준다)
+      });
+    return () => { alive = false; };
+  }, [members, onLogout]);
+
+  const editGroup = (gk, fn) => setGroups(gs => gs.map(g => (g.key === gk ? fn(g) : g)));
+  const editItem = (gk, ik, patch) => editGroup(gk, g => ({ ...g, items: g.items.map(it => (it.key === ik ? { ...it, ...patch } : it)) }));
+  const focusLater = sel => setTimeout(() => boxRef.current?.querySelector(sel)?.focus(), 0);
+  const addItem = gk => {
+    const key = bKey();
+    editGroup(gk, g => ({ ...g, items: [...g.items, { key, name: '', amount: '' }] }));
+    focusLater(`[data-key="${key}"] input`);
+  };
+  const addGroup = () => {
+    const key = bKey();
+    setGroups(gs => [...gs, { key, name: '', items: [{ key: bKey(), name: '', amount: '' }] }]);
+    focusLater(`[data-group="${key}"] input`);
+  };
+  const removeItem = (gk, ik) => editGroup(gk, g => ({ ...g, items: g.items.filter(it => it.key !== ik) }));
+  const removeGroup = gk => setGroups(gs => gs.filter(g => g.key !== gk));
+
+  // Enter: 같은 칸의 아래 줄로 (스프레드시트처럼)
+  const onKeyDown = e => {
+    const col = e.target.dataset?.col;
+    if (e.key !== 'Enter' || !col) return;
+    e.preventDefault();
+    const all = [...boxRef.current.querySelectorAll(`input[data-col="${col}"]`)];
+    all[all.indexOf(e.target) + 1]?.focus();
+  };
+
+  const save = async () => {
+    if (saving || !groups) return;
+    const items = [];
+    groups.forEach(g => g.items.forEach(it => {
+      if (g.name.trim() && (it.name.trim() || budgetNum(it.amount))) items.push({ group: g.name.trim(), name: it.name.trim(), amount: budgetNum(it.amount) * MAN });
+    }));
+    setSaving(true);
+    setError('');
+    try {
+      await api.saveBudget(items);
+      onDone();
+    } catch (e) {
+      if (e?.code === 1003) { onLogout(); return; }
+      setError(e?.message || '저장하지 못했어요.');
+      setSaving(false);
+    }
+  };
+
+  const total = (groups || []).reduce((a, g) => a + g.items.reduce((b, it) => b + budgetNum(it.amount), 0), 0);
+  return (
+    <div className="lg-wrap lg-bd-wrap">
+      <div className="lg-card lg-bd">
+        <header className="lg-bd-head">
+          <div>
+            <h1>한 달 예산</h1>
+            <p>단위: 만 원{isNew ? ' · 나중에 고쳐도 돼요' : ''}</p>
+          </div>
+          <div className="lg-bd-total" aria-live="polite"><span>합계</span><strong>{won(total)}</strong></div>
+        </header>
+        {!groups ? (
+          <div className="lg-loading" aria-busy="true">불러오는 중…</div>
+        ) : (
+          <div className="lg-bd-sheet" ref={boxRef} onKeyDown={onKeyDown}>
+            {groups.map(g => {
+              const sub = g.items.reduce((a, it) => a + budgetNum(it.amount), 0);
+              return (
+                <section key={g.key} data-group={g.key} aria-label={g.name || '새 묶음'}>
+                  <div className="lg-bd-grp">
+                    <input value={g.name} placeholder="묶음 이름" aria-label="묶음 이름" maxLength={30} onChange={e => editGroup(g.key, x => ({ ...x, name: e.target.value }))} />
+                    <span className="lg-bd-sub">{won(sub)}</span>
+                    <button type="button" className="lg-bd-x" onClick={() => removeGroup(g.key)} aria-label={`${g.name || '이'} 묶음 지우기`}>×</button>
+                  </div>
+                  {g.items.map(it => (
+                    <div key={it.key} data-key={it.key} className="lg-bd-row">
+                      <input data-col="name" value={it.name} placeholder="항목" aria-label="항목" maxLength={30} onChange={e => editItem(g.key, it.key, { name: e.target.value })} />
+                      <input
+                        data-col="amount" className="is-num" value={it.amount ? won(budgetNum(it.amount)) : ''} placeholder="0" aria-label={`${it.name || '항목'} 금액 (만 원)`}
+                        inputMode="numeric" autoComplete="off" onChange={e => editItem(g.key, it.key, { amount: digits(e.target.value).slice(0, 9) })}
+                      />
+                      <button type="button" className="lg-bd-x" onClick={() => removeItem(g.key, it.key)} aria-label={`${it.name || '이'} 항목 지우기`}>×</button>
+                    </div>
+                  ))}
+                  <button type="button" className="lg-bd-add" onClick={() => addItem(g.key)}>+ 추가</button>
+                </section>
+              );
+            })}
+            <button type="button" className="lg-bd-add is-group" onClick={addGroup}>+ 묶음 추가</button>
+          </div>
+        )}
+        <footer className="lg-bd-foot">
+          {error && <p className="lg-err" role="alert">{error}</p>}
+          <div className="lg-bd-btns">
+            <button type="button" className="lg-btn is-ghost" onClick={onDone}>{isNew ? '나중에 할게요' : '닫기'}</button>
+            <button type="button" className="lg-btn" onClick={save} disabled={!groups || saving}>{saving ? '저장 중…' : isNew ? '시작하기' : '저장'}</button>
+          </div>
+        </footer>
+      </div>
+    </div>
   );
 }
 
@@ -1090,7 +1522,8 @@ function AuthForm({ onIn, invite = '' }) {
     setBusy(true);
     setError('');
     try {
-      onIn(signup ? await api.signup(id, password, name.trim(), join ? code : '') : await api.login(id, password));
+      if (signup) onIn(await api.signup(id, password, name.trim(), join ? code : ''), !(join && code));
+      else onIn(await api.login(id, password), false);
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -1164,6 +1597,7 @@ export default function LedgerPage() {
   // checking: 저장된 토큰 확인 중 · out: 로그인 화면 · in: 가계부 · offline: 서버 연결 실패
   const [status, setStatus] = useState(() => (api.getToken() ? 'checking' : 'out'));
   const [me, setMe] = useState(null); // { id, loginId, name, inviteCode, members }
+  const [budget, setBudget] = useState(''); // '' · 'new'(가입 직후) · 'edit'(위쪽 '한 달 예산' 버튼)
   const check = useCallback(() => {
     if (!api.getToken()) { setStatus('out'); return; }
     setStatus('checking');
@@ -1172,7 +1606,7 @@ export default function LedgerPage() {
       .catch(e => setStatus(e.code === 0 ? 'offline' : 'out'));
   }, []);
   useEffect(check, [check]);
-  const logout = useCallback(() => { api.logout(); setMe(null); setStatus('out'); }, []);
+  const logout = useCallback(() => { api.logout(); setMe(null); setBudget(''); setStatus('out'); }, []);
 
   // 초대 링크: /ledger?invite=코드
   const [params, setParams] = useSearchParams();
@@ -1196,10 +1630,12 @@ export default function LedgerPage() {
           </div>
         </div>
       )}
-      {status === 'in' && me && <LedgerBook key={me.id} me={me} onMe={setMe} onLogout={logout} />}
+      {status === 'in' && me && (budget
+        ? <BudgetSheet isNew={budget === 'new'} members={me.members || NO_MEMBERS} onDone={() => setBudget('')} onLogout={logout} />
+        : <LedgerBook key={me.id} me={me} onMe={setMe} onLogout={logout} onBudget={() => setBudget('edit')} />)}
       {status !== 'in' && (
         <div className="lg-wrap">
-          {status === 'out' && <AuthForm key={invite} invite={invite} onIn={v => { setMe(v); setStatus('in'); if (invite) clearInvite(); }} />}
+          {status === 'out' && <AuthForm key={invite} invite={invite} onIn={(v, newBook) => { setMe(v); setStatus('in'); if (newBook) setBudget('new'); if (invite) clearInvite(); }} />}
           {status === 'checking' && <div className="lg-loading" aria-busy="true">불러오는 중…</div>}
           {status === 'offline' && (
             <div className="lg-card lg-auth" role="alert">

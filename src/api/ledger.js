@@ -73,3 +73,6 @@ export const createEntry = entry => call('post', '/entries', { data: entry });
 export const createEntries = list => call('post', '/entries/bulk', { data: list });
 export const updateEntry = (id, entry) => call('put', `/entries/${id}`, { data: entry });
 export const deleteEntry = id => call('delete', `/entries/${id}`);
+// 한 달 예산 (가계부마다, 같이 쓰는 사람 모두 같은 예산): { items: [{ group, name, amount(원) }] }
+export const getBudget = () => call('get', '/budget');
+export const saveBudget = items => call('put', '/budget', { data: items }); // 통째로 바꾼다
