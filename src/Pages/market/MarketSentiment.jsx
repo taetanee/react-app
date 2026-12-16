@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import LineChart from './LineChart';
+import React, { useEffect, useRef, useState } from 'react';
+import LineChart, { useNarrow } from './LineChart';
+import IntradayCard from './IntradayChart';
 import { getMarketSentiment } from '../../api/market';
 
 // 데이터는 백엔드(myboard) GET /market/sentiment 에서 온다.
@@ -60,6 +61,7 @@ function drawdownMetric(id, name, indexKey) {
     ],
     min: 0, max: 40,
     pos: v => (Math.min(-v, 40) / 40) * 100,
+    gauge: { flip: true, ends: ['-40%', '최고가'] },
     // 전일 대비: 지수 등락률
     change: d => {
       const pct = d[indexKey]?.changePct;
@@ -87,6 +89,7 @@ const METRICS = [
     ],
     min: 0, max: 100,
     pos: v => v,
+    gauge: { ends: ['공포', '탐욕'] },
     change: d => (d.fearGreed.diff == null ? null : { delta: d.fearGreed.diff, text: String(Math.abs(d.fearGreed.diff)) }),
     chart: { format: v => String(Math.round(v)), domain: [0, 100], refLines: [{ value: 50, label: '중립 50' }], gapLabel: 'CNN 기록 없음' },
   },
@@ -106,6 +109,7 @@ const METRICS = [
     ],
     min: 10, max: 60,
     pos: v => ((Math.min(Math.max(v, 10), 60) - 10) / 50) * 100,
+    gauge: { flip: true, ends: ['60', '10'] },
     change: d => ({ delta: d.vix.isUp ? Number(d.vix.change) : -Number(d.vix.change), text: d.vix.percent }),
     chart: { format: (v, axis) => num(v, axis ? 0 : 2), refLines: [{ value: 20, label: '20' }, { value: 30, label: '30' }] },
   },
@@ -134,34 +138,44 @@ function sinceOf(asOf, months) {
 
 // 색 변수 · 바탕 · 글꼴은 MarketPage 의 .mk-root 에서 온다
 const CSS = `
-.ms-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+/* 현재 탭: 2x2 (휴대폰에서도 2칸) */
+.ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ms-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 18px 18px 8px; }
+.ms-grid .ms-card { padding: 14px 16px 15px; }
+/* 과거 탭: 차트도 2x2 (휴대폰에서도 2칸) */
+.ms-grid-chart .ms-card { padding-bottom: 8px; }
+@media (max-width: 480px) { .ms-grid.ms-grid-chart .ms-card { padding: 12px 8px 6px; } .ms-grid-chart .ms-title { padding: 0 3px; } }
+.ms-grid .ms-num { font-size: 28px; letter-spacing: -0.5px; }
+.ms-chg { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 오른쪽 칸의 ? 설명은 왼쪽으로 펼쳐 화면 밖으로 나가지 않게 */
+.ms-grid .ms-card:nth-child(2n) .ms-pop { left: auto; right: -10px; }
+/* 현재 탭 카드: 제목 아래 가운데 정렬 (게이지 · 숫자 · 구간) */
+.ms-now { display: flex; flex-direction: column; align-items: center; }
+.ms-now > .ms-title { align-self: stretch; }
+.ms-gauge { width: 100%; max-width: 200px; margin-top: 6px; }
+.ms-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ms-gauge-ends { display: flex; justify-content: space-between; margin-top: 2px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+.ms-sk-gauge { width: 100%; aspect-ratio: 2 / 1; border-radius: 999px 999px 0 0; }
+.ms-now-val { display: flex; align-items: baseline; justify-content: center; gap: 2px 10px; flex-wrap: wrap; margin-top: 2px; }
+.ms-zone { display: inline-block; margin-top: 4px; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+@media (max-width: 480px) {
+  /* 휴대폰: 2x2 를 한 화면에 보이게 높이를 줄인다 (게이지 작게 · 여백 줄임) */
+  .ms-grid { gap: 8px; }
+  .ms-grid .ms-card { padding: 10px 10px 10px; border-radius: 14px; }
+  .ms-grid .ms-num { font-size: 20px; letter-spacing: -0.3px; }
+  .ms-chg { font-size: 11px; }
+  .ms-grid .ms-title { font-size: 12.5px; }
+  .ms-gauge { max-width: 118px; margin-top: 2px; }
+  .ms-gauge-ends { margin-top: 0; font-size: 10px; }
+  .ms-now-val { margin-top: 0; gap: 0 6px; }
+  .ms-zone { margin-top: 3px; font-size: 11.5px; padding: 1px 9px; }
+  /* 과거 탭 차트도 같은 높이로 (LineChart height 와 맞춘다) */
+  .ms-sk-chart { height: 118px; }
+}
 .ms-chart { border-top: 1px solid var(--grid); margin: 16px -6px 0; padding-top: 12px; }
-/* 페이지 맨 아래 '지난 급락 보기' 버튼: 스크롤해도 화면 아래에 붙어 있다 */
-.ms-dock { position: sticky; bottom: 0; z-index: 30; display: flex; justify-content: center; margin: 16px 0 -56px; pointer-events: none; }
-/* 화면 맨 아래 가장자리에 붙은 탭 (위쪽만 둥글게). 끝까지 내리면 페이지 바닥에 닿는다 (.mk-wrap 아래 여백 56px 만큼 내림) */
-.ms-open { all: unset; pointer-events: auto; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 36px; padding: 0 22px; border: 1px solid var(--border); border-bottom: none; border-radius: 12px 12px 0 0;
-  background: var(--surface); color: var(--text-secondary); font-size: 12.5px; font-weight: 700; box-shadow: 0 -4px 14px rgba(0,0,0,.08); }
-.ms-open:hover { color: var(--text-primary); }
-.ms-open:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
-/* 아래에서 올라오는 시트 (뒤 화면은 어둡게) */
-/* 아래에서 올라오는 설명 시트 (페이지와 같은 폭) */
-/* 폭 · 위치는 .ms-card 와 같게: 카드는 .mk-wrap(최대 760px, 좌우 여백 20px) 안을 꽉 채우므로
-   화면 좌우 20px 안쪽, 최대 720px, 가운데 (휴대폰 · PC 같은 규칙) */
-.ms-sheet { position: fixed; left: 20px; right: 20px; bottom: 0; z-index: 41; box-sizing: border-box; max-width: 720px; margin: 0 auto;
-  max-height: min(62vh, 520px); display: flex; flex-direction: column; background: var(--surface); color: var(--text-primary);
-  border: 1.5px solid var(--border); border-bottom: none; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.16);
-  transform: translateY(100%); visibility: hidden; transition: transform .34s cubic-bezier(.3,.7,.2,1), visibility 0s linear .34s; }
-.ms-sheet.is-open { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.3,.7,.2,1); }
-.ms-sheet:focus { outline: none; }
-.ms-sheet::before { content: ''; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--border); }
-.ms-sheet-head { display: flex; align-items: center; justify-content: flex-end; padding: 6px 14px 0; }
-.ms-close { all: unset; box-sizing: border-box; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; margin-right: -8px; border-radius: 50%; color: var(--text-secondary); }
-.ms-close:hover { background: var(--grid); color: var(--text-primary); }
-.ms-close:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
-.ms-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 12px; }
+/* 과거 탭 아래 '최근 30년 폭락' 설명 카드 */
+.ms-explain { margin-top: 14px; padding-bottom: 14px; }
+.ms-explain h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; }
 /* 지난 급락 목록 */
 .ms-crashes { list-style: none; margin: 0; padding: 0; }
 .ms-crashes > li { padding: 9px 0; border-bottom: 1px solid var(--grid); }
@@ -177,7 +191,6 @@ const CSS = `
   border-radius: 6px; overflow: hidden; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ms-crash-bar > span { display: flex; align-items: center; justify-content: center; flex-basis: 0; min-width: max-content;
   padding: 0 6px; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .ms-sheet, .ms-sheet.is-open { transition: none; } }
 .ms-num { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ms-info { position: relative; display: inline-flex; }
 .ms-info > button { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--text-muted); background: none; padding: 0;
@@ -226,35 +239,57 @@ function InfoTip({ label, children }) {
   );
 }
 
-// 구간 막대 + 현재 위치(V) + 모든 구간 이름 (지금 구간은 굵게). current: 지금 구간
-function ZoneBar({ metric, value, current }) {
-  const at = metric.pos(value);
+// 반원 게이지 (현재 탭). 모든 지표를 같은 방향으로: 왼쪽 = 불안(빨강), 오른쪽 = 편안(초록).
+// metric.gauge.flip 이면 구간 순서와 위치를 뒤집는다 (VIX · 고점 대비는 원래 오른쪽이 위험)
+const G = { cx: 110, cy: 110, r: 86, w: 22, gap: 0.008 };
+
+// 반원 위 t(0 = 왼쪽 끝, 1 = 오른쪽 끝) 지점의 좌표
+function arcPoint(t, r) {
+  const a = Math.PI * (1 - t);
+  return [G.cx + r * Math.cos(a), G.cy - r * Math.sin(a)];
+}
+
+function arcPath(t0, t1) {
+  const [x0, y0] = arcPoint(t0, G.r);
+  const [x1, y1] = arcPoint(t1, G.r);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${G.r} ${G.r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function Gauge({ metric, value, current }) {
+  const flip = metric.gauge?.flip;
+  // 구간 폭 (0~1), 원래 방향
   const span = metric.inverted ? metric.max : metric.max - metric.min;
   let from = metric.inverted ? 0 : metric.min;
-  const widths = metric.zones.map(z => {
-    const w = ((z.to - from) / span) * 100;
+  let zones = metric.zones.map(z => {
+    const w = (z.to - from) / span;
     from = z.to;
-    return w;
+    return { ...z, w };
   });
+  if (flip) zones = [...zones].reverse();
+  const pos = metric.pos(value) / 100;
+  const t = flip ? 1 - pos : pos;
+
+  let at = 0;
+  const arcs = zones.map((z, i) => {
+    const t0 = at + (i ? G.gap : 0);
+    at += z.w;
+    const t1 = at - (i < zones.length - 1 ? G.gap : 0);
+    return { ...z, d: arcPath(t0, t1) };
+  });
+  const [nx, ny] = arcPoint(t, G.r - G.w / 2 - 6);
+  const [left, right] = metric.gauge?.ends ?? ['', ''];
+
   return (
-    <div style={{ marginTop: 22 }}>
-      <div style={{ position: 'relative', display: 'flex', gap: 2, height: 22 }}>
-        {/* 칸 안 가운데에 구간 이름. 지금 구간은 굵게 */}
-        {metric.zones.map((z, i) => (
-          <div key={z.label} style={{
-            flex: `${widths[i]} 1 0`, minWidth: 0, background: z.color, borderRadius: 6,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-            fontSize: 11, whiteSpace: 'nowrap', letterSpacing: -0.3,
-            color: DARK_ZONES.includes(z.color) ? '#fff' : '#111', fontWeight: z === current ? 800 : 500,
-          }}>{z.label}</div>
+    <div className="ms-gauge">
+      <svg viewBox="0 0 220 120" role="img" aria-label={`${metric.title}: ${current.label}`}>
+        {arcs.map(a => (
+          <path key={a.label} d={a.d} fill="none" stroke={a.color} strokeWidth={G.w}
+            opacity={a.label === current.label ? 1 : 0.55} />
         ))}
-        {/* 현재 위치: 막대 위에서 아래를 가리키는 V */}
-        <svg aria-hidden="true" width="14" height="10" viewBox="0 0 14 10" style={{
-          position: 'absolute', left: `${at}%`, top: -13, transform: 'translateX(-50%)', overflow: 'visible',
-        }}>
-          <path d="M2 2L7 8L12 2" fill="none" stroke="var(--text-primary)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
+        <line x1={G.cx} y1={G.cy} x2={nx} y2={ny} stroke="var(--text-primary)" strokeWidth="4.5" strokeLinecap="round" />
+        <circle cx={G.cx} cy={G.cy} r="8" fill="var(--text-primary)" />
+      </svg>
+      <div className="ms-gauge-ends" aria-hidden="true"><span>{left}</span><span>{right}</span></div>
     </div>
   );
 }
@@ -334,58 +369,86 @@ function Change({ value }) {
   const dir = value.delta > 0 ? 'up' : value.delta < 0 ? 'down' : 'flat';
   const icon = { up: '▲', down: '▼', flat: '–' }[dir];
   return (
-    <span style={{ fontSize: 14, fontWeight: 700, color: `var(--${dir})`, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+    <span className="ms-chg" style={{ color: `var(--${dir})` }}>
       {icon} {value.text}
     </span>
   );
 }
 
-// 데이터가 오기 전: 카드 모양 그대로 회색 자리만 잡아 둔다 (화면이 덜컥 바뀌지 않게)
-function SkeletonCard({ metric }) {
+const TITLE_STYLE = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' };
+
+function CardTitle({ metric, data }) {
   return (
-    <section className="ms-card" aria-hidden="true">
-      <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>{metric.title}</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0 6px' }}>
-        <div className="ms-sk" style={{ width: 96, height: 44 }} />
-        <div className="ms-sk" style={{ width: 56, height: 24, borderRadius: 20 }} />
-      </div>
-      <div className="ms-sk" style={{ height: 22, marginTop: 22, borderRadius: 6 }} />
-      <div className="ms-chart">
-        <div className="ms-sk ms-sk-chart" />
-      </div>
+    <div className="ms-title" style={TITLE_STYLE}>
+      {metric.title}
+      {data && <InfoTip label={`${metric.title} 설명`}>{metric.info(data)}</InfoTip>}
+    </div>
+  );
+}
+
+function Unavailable({ metric }) {
+  return (
+    <section className="ms-card">
+      <CardTitle metric={metric} />
+      <div style={{ fontSize: 14, color: 'var(--text-muted)', padding: '32px 0', textAlign: 'center' }}>지금은 불러오지 못했어요</div>
     </section>
   );
 }
 
-// 지표 카드: 지금 값 · 전일 대비 · 구간 막대 · 추이 차트 (빨간 점 = 지난 급락 바닥, 설명은 페이지 아래 '최근 30년 폭락 설명')
-function MetricCard({ metric, data, months, marks }) {
+// 데이터가 오기 전: 카드 모양 그대로 회색 자리만 잡아 둔다 (화면이 덜컥 바뀌지 않게). chart: 과거 탭 카드
+function SkeletonCard({ metric, chart }) {
+  return (
+    <section className="ms-card" aria-hidden="true">
+      <CardTitle metric={metric} />
+      {chart ? (
+        <div className="ms-chart">
+          <div className="ms-sk ms-sk-chart" />
+        </div>
+      ) : (
+        <div className="ms-now">
+          <div className="ms-gauge"><div className="ms-sk ms-sk-gauge" /></div>
+          <div className="ms-sk" style={{ width: 88, height: 36, marginTop: 6 }} />
+          <div className="ms-sk" style={{ width: 52, height: 22, marginTop: 8, borderRadius: 999 }} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+// 현재 탭 카드 (2x2 한 칸): 반원 게이지 · 지금 값 · 전일 대비 · 지금 구간
+function CurrentCard({ metric, data }) {
   const v = metric.value(data);
-  if (v == null) {
-    return (
-      <section className="ms-card">
-        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>{metric.title}</div>
-        <div style={{ fontSize: 14, color: 'var(--text-muted)', padding: '40px 0', textAlign: 'center' }}>지금은 불러오지 못했어요</div>
-      </section>
-    );
-  }
+  if (v == null) return <Unavailable metric={metric} />;
   const zone = zoneOf(metric, v, data);
+  return (
+    <section className="ms-card ms-now">
+      <CardTitle metric={metric} data={data} />
+      <Gauge metric={metric} value={v} current={zone} />
+      <div className="ms-now-val">
+        <span className="ms-num">{metric.show(v)}</span>
+        <Change value={metric.change(data)} />
+      </div>
+      <span className="ms-zone" style={{ background: zone.color, color: DARK_ZONES.includes(zone.color) ? '#fff' : '#111' }}>{zone.label}</span>
+    </section>
+  );
+}
+
+// 휴대폰: 과거 탭 차트를 현재 탭 2x2 칸과 같은 높이로
+const NARROW_CHART_HEIGHT = 118;
+
+// 과거 탭 카드: 추이 차트 (빨간 점 = 지난 급락 바닥, 설명은 아래 '최근 30년 폭락' 카드)
+function ChartCard({ metric, data, months, marks }) {
+  const narrow = useNarrow();
+  if (metric.value(data) == null && !data.history.some(h => h[metric.id] != null)) return <Unavailable metric={metric} />;
   // 기록이 없는 날(CNN 이 값을 주지 않은 날)은 그래프에서 뺀다
   const since = sinceOf(data.asOf, months);
   const series = data.history.filter(h => h.date >= since && h[metric.id] != null);
   return (
     <section className="ms-card">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>
-        {metric.title}
-        <InfoTip label={`${metric.title} 설명`}>{metric.info(data)}</InfoTip>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px 12px', flexWrap: 'wrap', margin: '8px 0 6px' }}>
-        <span className="ms-num">{metric.show(v)}</span>
-        <Change value={metric.change(data)} />
-      </div>
-      <ZoneBar metric={metric} value={v} current={zone} />
-      <div className="ms-chart">
+      <CardTitle metric={metric} data={data} />
+      <div className="ms-chart" style={{ borderTop: 'none', marginTop: 8, paddingTop: 0 }}>
         <LineChart data={series} valueKey={metric.id} label={`${metric.title} 추이`} {...metric.chart} start={since}
-          marks={marks} markLabels />
+          marks={marks} markLabels height={narrow ? NARROW_CHART_HEIGHT : undefined} />
       </div>
     </section>
   );
@@ -498,50 +561,12 @@ function CrashTimeline({ data }) {
   );
 }
 
-// 페이지 아래 '최근 30년 폭락 설명' 버튼 + 아래에서 올라오는 설명 시트. 닫기 · Esc · 버튼을 다시 누르면 내려간다
-function ExplainSheet({ data }) {
-  const [open, setOpen] = useState(false);
-  const sheetId = useId();
-  const sheetRef = useRef(null);
-  const openRef = useRef(null);
-  const wasOpen = useRef(false);
-
-  useEffect(() => {
-    if (open) {
-      wasOpen.current = true;
-      sheetRef.current?.focus({ preventScroll: true });
-      const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
-      document.addEventListener('keydown', onKey);
-      return () => document.removeEventListener('keydown', onKey);
-    }
-    if (wasOpen.current) openRef.current?.focus({ preventScroll: true }); // 닫히면 버튼으로 돌아간다
-    return undefined;
-  }, [open]);
-
+// 과거 탭 맨 아래 설명 카드: 차트의 빨간 점(급락 바닥)마다 하락 · 회복 기간
+function ExplainCard({ data }) {
   return (
-    <>
-      <div className="ms-dock">
-        <button ref={openRef} type="button" className="ms-open" aria-expanded={open} aria-controls={sheetId}
-          onClick={() => setOpen(o => !o)}>
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
-            <path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          최근 30년 폭락 설명
-        </button>
-      </div>
-      <section ref={sheetRef} id={sheetId} className={`ms-sheet${open ? ' is-open' : ''}`} aria-label="지난 30년 급락 설명" tabIndex={-1}>
-        <div className="ms-sheet-head">
-          <button type="button" className="ms-close" aria-label="닫기" onClick={() => setOpen(false)}>
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
-              <path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-        <div className="ms-sheet-body">
-          <CrashTimeline data={data} />
-        </div>
-      </section>
-    </>
+    <section className="ms-card ms-explain" aria-labelledby="ms-explain-title">
+      <h3 id="ms-explain-title">최근 30년 폭락</h3>      <CrashTimeline data={data} />
+    </section>
   );
 }
 
@@ -557,12 +582,15 @@ function readStored() {
   }
 }
 
+const VIEWS = [{ id: 'now', label: '현재' }, { id: 'past', label: '과거' }];
+
 // MarketPage 의 '시장 심리' 탭 내용. onAsOf: 데이터 기준일을 위쪽 공통 줄에 알려준다
 
 export default function MarketSentiment({ onAsOf }) {
   const [data, setData] = useState(readStored);
   const [error, setError] = useState('');
-  const [months, setMonths] = useState(60); // 기본 5년
+  const [months, setMonths] = useState(360); // 기본 30년
+  const [view, setView] = useState('now'); // 현재 (2x2 요약) / 과거 (차트 + 폭락 설명)
 
   useEffect(() => {
     getMarketSentiment()
@@ -581,11 +609,17 @@ export default function MarketSentiment({ onAsOf }) {
   const failed = error && !data;
 
   const marks = data ? crashMarks(data) : [];
+  const past = view === 'past';
   return (
     <>
       <style>{CSS}</style>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '10px 12px', flexWrap: 'wrap', margin: '0 0 12px', minHeight: 34 }}>
-        {!failed && (
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px 12px', flexWrap: 'wrap', margin: '0 0 12px', minHeight: 34 }}>
+        <div className="mk-seg" role="tablist" aria-label="미국 증시 현황 보기">
+          {VIEWS.map(o => (
+            <button key={o.id} type="button" role="tab" aria-selected={o.id === view} onClick={() => setView(o.id)}>{o.label}</button>
+          ))}
+        </div>
+        {!failed && past && (
           <label className="mk-select">
             기간
             <select value={months} onChange={e => setMonths(Number(e.target.value))}>
@@ -602,15 +636,27 @@ export default function MarketSentiment({ onAsOf }) {
         </div>
       )}
 
-      {!failed && (
-        <div className="ms-cards" aria-busy={!data}>
-          {METRICS.map(m => (data
-            ? <MetricCard key={m.id} metric={m} data={data} months={months} marks={marks} />
-            : <SkeletonCard key={m.id} metric={m} />))}
-        </div>
+      {!failed && !past && (
+        <>
+          <div className="ms-grid" aria-busy={!data}>
+            {METRICS.map(m => (data
+              ? <CurrentCard key={m.id} metric={m} data={data} />
+              : <SkeletonCard key={m.id} metric={m} />))}
+          </div>
+          <IntradayCard />
+        </>
       )}
 
-      {!failed && data && <ExplainSheet data={data} />}
+      {!failed && past && (
+        <>
+          <div className="ms-grid ms-grid-chart" aria-busy={!data}>
+            {METRICS.map(m => (data
+              ? <ChartCard key={m.id} metric={m} data={data} months={months} marks={marks} />
+              : <SkeletonCard key={m.id} metric={m} chart />))}
+          </div>
+          {data && <ExplainCard data={data} />}
+        </>
+      )}
     </>
   );
 }

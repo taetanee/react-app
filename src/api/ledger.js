@@ -66,7 +66,12 @@ export const me = () => call('get', '/me');
 export const updateName = name => call('put', '/me/name', { data: { name } });
 export const updateColor = color => call('put', '/me/color', { data: { color } }); // #RRGGBB
 // 내 결제수단 (사람마다 따로). 둘 다 내 결제수단 전체 [{ id, name }] 를 돌려준다
-export const addPay = name => call('post', '/pays', { data: { name } });
+export const addPay = (name, owner) => call('post', '/pays', { data: owner == null ? { name } : { name, owner } }); // owner: 결제수단을 넣을 사람(없으면 나)
+// 개인분류(사람마다) 관리. 공동분류는 한 달 예산의 묶음 > 항목이라 여기서 다루지 않는다 (서버의 shared 분류는 화면에서 안 쓴다)
+export const addCat = (name, shared, owner) => call('post', '/cats', { data: owner == null ? { name, shared } : { name, shared, owner } }); // owner: 개인분류를 넣을 사람(없으면 나)
+export const updateCat = (id, name) => call('put', `/cats/${id}`, { data: { name } });
+export const deleteCat = id => call('delete', `/cats/${id}`);
+export const updatePay = (id, name) => call('put', `/pays/${id}`, { data: { name } }); // 이름 바꾸기
 export const deletePay = id => call('delete', `/pays/${id}`);
 export const listEntries = month => call('get', '/entries', { params: { month } });
 export const createEntry = entry => call('post', '/entries', { data: entry });

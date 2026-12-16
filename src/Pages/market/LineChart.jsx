@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 
-const HEIGHT = 180;
+const DEFAULT_HEIGHT = 180;
 const PAD = { top: 12, right: 12, bottom: 24, left: 44 };
 
 function niceTicks(min, max, count = 4) {
@@ -12,6 +12,8 @@ function niceTicks(min, max, count = 4) {
   for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(+v.toFixed(10));
   return ticks;
 }
+
+const X_LABEL_MIN_GAP = 42; // x축 날짜 라벨 하나에 필요한 폭 (px). "2025" · "26.03" 이 11px 글자로 약 30px
 
 const DAY = 86400000;
 const timeOf = date => Date.parse(`${date}T00:00:00Z`);
@@ -44,6 +46,20 @@ function monthBefore(date) {
   return `${d.getUTCFullYear()}.${d.getUTCMonth() + 1}`;
 }
 
+// 휴대폰(480px 이하)인지. 시장 페이지 차트를 휴대폰에서 낮게 그릴 때 쓴다
+const NARROW_QUERY = '(max-width: 480px)';
+export function useNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(NARROW_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW_QUERY);
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 export function useWidth(ref) {
   const [w, setW] = useState(0);
   useEffect(() => {
@@ -63,7 +79,8 @@ export function useWidth(ref) {
  * start: 그래프 시작 날짜 (고른 기간의 첫날). 데이터가 이보다 늦게 시작하면 그 앞은 빗금 + gapLabel 로 비워 둔다
  * marks: [{ date, label, tip, depth }] 그날 선 위에 빨간 점을 찍는다 (급락 최저점). markLabels: 점 옆에 이름을 쓸지 (겹치면 깊은 것만)
  */
-export default function LineChart({ data, valueKey, format, domain, refLines = [], area = false, label, marks = [], markLabels = false, start, gapLabel = '기록 없음' }) {
+export default function LineChart({ data, valueKey, format, domain, refLines = [], area = false, label, marks = [], markLabels = false, start, gapLabel = '기록 없음', height = DEFAULT_HEIGHT }) {
+  const HEIGHT = height;
   const hatchId = `lc-hatch-${useId().replace(/:/g, '')}`;
   const boxRef = useRef(null);
   const width = useWidth(boxRef);
@@ -87,6 +104,9 @@ export default function LineChart({ data, valueKey, format, domain, refLines = [
   // 앞쪽 빈 구간: 고른 기간보다 기록이 한 달 넘게 늦게 시작할 때만
   const gapEnd = tData0 - t0 > 31 * DAY ? x(0) : null;
   const y = v => PAD.top + (1 - (v - min) / (max - min)) * plotH;
+  // x축 날짜: 라벨 사이가 너무 좁으면(휴대폰 2x2 같은 작은 차트) 겹치므로 아예 그리지 않는다
+  const allXTicks = dateTicks(t0, tEnd);
+  const xTicks = allXTicks.length > 1 && plotW / allXTicks.length < X_LABEL_MIN_GAP ? [] : allXTicks;
 
   const line = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   const fill = area ? `${line}L${x(values.length - 1)},${y(0)}L${x(0)},${y(0)}Z` : null;
@@ -179,7 +199,7 @@ export default function LineChart({ data, valueKey, format, domain, refLines = [
               </g>
             );
           })()}
-          {dateTicks(t0, tEnd).map(t => (
+          {xTicks.map(t => (
             <text key={t.t} x={xt(t.t)} y={HEIGHT - 6} textAnchor="middle" fontSize="11" fill="var(--text-muted)">
               {t.text}
             </text>

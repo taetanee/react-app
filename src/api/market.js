@@ -23,6 +23,9 @@ export const getMarketCap = (market = 'world') => get(`/marketcap?market=${marke
 // VIX · CNN 공포탐욕지수 · 나스닥 MDD
 export const getMarketSentiment = () => get('/sentiment');
 
+// 오늘 하루(1일) 차트: { indexes: [{ key, name, date, open, minutes, live, changePct, asOf, points: [[분, %]] }], live }
+export const getMarketIntraday = () => get('/intraday');
+
 // 주요 ETF 등락 미니 차트: { sparks: { 티커: { "1y": [...], "10y": [...] } } }
 export const getEtfSparks = () => get('/etf/spark');
 export const getEtfDividends = () => get('/etf/dividend');

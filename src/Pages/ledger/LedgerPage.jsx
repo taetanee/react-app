@@ -17,7 +17,6 @@ import * as api from '../../api/ledger';
 const STORE_KEY = 'mypad.ledger.v1'; // 서버 저장 전, 브라우저에만 저장하던 곳 (옮기기용)
 const KINDS = ['용돈', '공동비'];
 // 항목 기본 목록 (고르기 상자 순서). 여기에 없는데 예전에 쓴 항목은 뒤에 붙는다
-const BASE_CATS = ['쇼핑', '경조사', '술', '편의점', '외식', '기타', '교통', '주유', '통신', '식대', '병원', '카페', '택시', '운동', '월세', '여행'];
 const NO_PAY = '없음';
 const ALL = '전체';
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -63,7 +62,8 @@ const CSS = `
 .lg-root {
   --page: #f6f6f4; --surface: #ffffff; --border: #e4e3de; --grid: #efeeea; --soft: #fbfbfa;
   --text-primary: #111110; --text-secondary: #4f4e48; --text-muted: #6b6a64; --accent: #1f6fd1; --accent-bg: #e8f1fc;
-  --lg-pocket: #1f6fd1; --lg-pocket-bg: #e8f1fc; --lg-shared: #b4530a; --lg-shared-bg: #fdf0e4; --danger: #c0362c;
+  --lg-pocket: #1f6fd1; --lg-pocket-bg: #e8f1fc; --lg-shared: #b4530a; --lg-shared-bg: #fdf0e4; --danger: #c0362c; --lg-ok: #2f7d5b; --lg-bar-muted: #cfcdc5;
+  --lg-c1: #257de0; --lg-c2: #f47230; --lg-c3: #00b894; --lg-c4: #f2a600; --lg-c5: #ee7fac; --lg-c6: #008a17; --lg-c7: #6a4ce2; --lg-c8: #ec4647; --lg-c-none: #a8a79f;
   min-height: 100vh; background: var(--page); color: var(--text-primary); text-align: left;
   font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -71,18 +71,30 @@ const CSS = `
   .lg-root {
     --page: #111110; --surface: #1a1a19; --border: #2e2e2b; --grid: #2a2a27; --soft: #20201e;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #a3a298; --accent: #5598e7; --accent-bg: #1b2a3d;
-    --lg-pocket: #6aa6ec; --lg-pocket-bg: #1b2a3d; --lg-shared: #e8955a; --lg-shared-bg: #3a2616; --danger: #ef7b72;
+    --lg-pocket: #6aa6ec; --lg-pocket-bg: #1b2a3d; --lg-shared: #e8955a; --lg-shared-bg: #3a2616; --danger: #ef7b72; --lg-ok: #5cc095; --lg-bar-muted: #56554f;
+    --lg-c1: #338ced; --lg-c2: #e76624; --lg-c3: #00a888; --lg-c4: #d28e05; --lg-c5: #e24d8b; --lg-c6: #0aac23; --lg-c7: #9887ef; --lg-c8: #eb6263; --lg-c-none: #6b6a64;
   }
 }
 .lg-wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; box-sizing: border-box; }
-.lg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.lg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.lg-top2 { display: flex; align-items: center; justify-content: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.lg-acct { position: relative; }
+.lg-acct-btn { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 800; }
+.lg-acct-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg-acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 210px; padding: 6px; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.16); }
+.lg-acct-name { margin: 0; padding: 8px 12px 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.lg-acct-menu button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border-radius: 8px; font-size: 14.5px; color: var(--text-primary); }
+.lg-acct-menu button:hover, .lg-acct-menu button:focus-visible { background: var(--grid); }
+.lg-acct-menu button.is-danger { color: var(--danger); }
 .lg-top h1 { margin: 0; font-size: 24px; font-weight: 800; }
 .lg-month { display: flex; align-items: center; gap: 8px; }
 .lg-month strong { font-size: 18px; font-weight: 800; min-width: 112px; text-align: center; }
-.lg-month-mid { display: inline-flex; align-items: center; gap: 6px; }
+.lg-month-mid { display: inline-flex; align-items: center; gap: 8px; padding: 0 4px; }
 .lg-month-mid strong { min-width: 0 !important; }
-.lg-summary-btn { font: inherit; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-bg); border: none; border-radius: 999px; padding: 0 12px; min-height: 32px; cursor: pointer; white-space: nowrap; }
-.lg-summary-btn:hover { filter: brightness(.96); }
+.lg-summary-btn { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 11px; box-sizing: border-box; font: inherit; font-size: 13px; font-weight: 700;
+  color: #fff; background: var(--accent); border: 0; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.12); cursor: pointer; white-space: nowrap; }
+.lg-summary-btn:hover { filter: brightness(1.08); }
+.lg-summary-btn:active { transform: translateY(1px); }
 .lg-summary-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lg-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1.5px solid var(--border);
   border-radius: 12px; background: var(--surface); color: var(--text-secondary); cursor: pointer; padding: 0; }
@@ -151,14 +163,10 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-lrow > input::placeholder { color: var(--text-muted); font-weight: 500; }
 .lg-lrow.is-pick { cursor: pointer; }
 .lg-lrow.is-pick:hover { background: var(--soft); }
+/* 이름 옆 톱니바퀴: 보이는 건 작게, 누르는 범위는 36px. 줄 위에 깔린 select 보다 위 */
+.lg-lrow .lg-lrow-gear { position: relative; z-index: 1; width: 36px; height: 36px; margin: -8px 0 -8px -8px; color: var(--accent); }
 .lg-lrow.is-pick select, .lg-lrow.is-pick input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; border: 0; padding: 0; margin: 0; }
 .lg-lrow:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
-.lg-manage { border-top: 1px solid var(--grid); padding-top: 10px; }
-.lg-manage > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-secondary); padding: 4px 0; list-style: none; }
-.lg-manage > summary::-webkit-details-marker { display: none; }
-.lg-manage > summary::before { content: '▸ '; }
-.lg-manage[open] > summary::before { content: '▾ '; }
-.lg-manage-body { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
 /* 입력 한 줄: 왼쪽 이름(고정 너비) · 오른쪽 칸 */
 .lg-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; min-width: 0; }
 .lg-line.is-top { align-items: start; }
@@ -209,6 +217,21 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-sum { position: sticky; bottom: 12px; box-sizing: border-box; background: var(--text-primary); color: var(--page); border-radius: 14px; padding: 14px 18px;
   display: flex; justify-content: flex-end; align-items: center; gap: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.14); }
 /* 합계 표 팝업 */
+/* 표 머리 '결제수단' 옆 톱니바퀴 + 결제수단 관리 팝업 */
+.lg-th-tool { display: inline-flex; align-items: center; gap: 4px; }
+.lg-gear { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; color: var(--text-secondary); }
+.lg-gear:hover { background: var(--page); color: var(--text-primary); }
+.lg-gear:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+.lg-pay-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lg-pay-list > li { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.lg-pay-list .lg-input { flex: 1; min-width: 0; }
+.lg-pay-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.lg-pay-add { display: flex; gap: 8px; }
+/* 표의 공동분류 칸: 왼쪽 작은 묶음 꼬리표 + 고르기 */
+.lg-catcell { display: flex; align-items: center; min-width: 0; }
+.lg-catcell > .lg-cell { flex: 1; min-width: 0; width: auto; }
+.lg-cat-tag { flex: 0 1 auto; max-width: 62px; margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: var(--grid); color: var(--text-muted); font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-pay-add .lg-input { flex: 1; min-width: 0; }
 .lg-modal-back { position: fixed; inset: 0; z-index: 70; background: rgba(17,17,16,.45); border: 0; padding: 0; }
 .lg-modal { position: fixed; z-index: 71; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); max-height: 84vh;
   overflow-y: auto; overscroll-behavior: contain; background: var(--surface); color: var(--text-primary); border-radius: 18px; padding: 20px;
@@ -216,30 +239,63 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .lg-modal-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
 .lg-modal-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
-.lg-modal-total { display: flex; justify-content: flex-end; align-items: baseline; padding: 14px 16px; border-radius: 12px; background: var(--page); }
-.lg-modal-total strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.lg-sumt { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.lg-sumt caption { text-align: left; font-size: 14px; font-weight: 800; padding: 0 0 6px; }
-.lg-sumt th, .lg-sumt td { padding: 9px 6px; border-top: 1px solid var(--grid); text-align: left; }
-.lg-sumt thead th { font-size: 12px; font-weight: 600; color: var(--text-secondary); border-top: none; border-bottom: 1px solid var(--border); }
-.lg-sumt .n { text-align: right; white-space: nowrap; }
-.lg-sumt .bar { width: 34%; }
-.lg-sumt .bar span { display: block; height: 8px; border-radius: 999px; background: var(--accent); min-width: 2px; }
-.lg-sumt td.muted { color: var(--text-muted); }
+/* 요약: 예산 대비 (공동분류만) */
+.lg-bsum-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--page); font-size: 13px; color: var(--text-secondary); }
+.lg-bsum-total strong { font-size: 22px; font-weight: 800; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.lg-bsum-total em { font-style: normal; margin-left: 6px; font-weight: 700; }
+.lg-bsum-grp { padding: 12px 14px 4px; border-radius: 14px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 0 0 1px var(--grid); }
+.lg-bsum-gh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.lg-bsum-gh h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text-primary); }
+.lg-bsum-gh span { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-bsum-bar { height: 6px; margin: 7px 0 4px; border-radius: 6px; background: var(--grid); overflow: hidden; }
+.lg-bsum-bar span { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+.lg-bsum-bar.is-over span { background: var(--danger); }
+.lg-sum-panel { display: flex; flex-direction: column; gap: 12px; }
+.lg-bsum-grp ul, .lg-bsum-list { list-style: none; margin: 0; padding: 0; }
+.lg-bsum-grp li, .lg-bsum-list li { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.lg-bsum-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-bsum-left { flex: none; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.lg-bsum-left.is-over, .lg-bsum-total em.is-over { color: var(--danger); font-weight: 800; }
+.lg-bsum-left.is-left, .lg-bsum-total em.is-left { color: var(--lg-ok); font-weight: 700; }
+.lg-tabs.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lg-tabs.is-3 button { min-height: 48px; font-size: 13.5px; line-height: 1.25; padding: 4px 2px; }
+.lg-tabs.is-3 small { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+.lg-vc-wrap { overflow-x: auto; }
+.lg-vc-plot { position: relative; display: flex; gap: 8px; padding-left: 38px; border-bottom: 1px solid var(--border); }
+.lg-vc-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+.lg-vc-grid span { position: absolute; left: 0; top: -8px; padding-right: 4px; background: var(--surface); font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.lg-vc-col { position: relative; flex: 1 0 76px; display: flex; justify-content: center; align-items: flex-end; gap: 2px; }
+.lg-vc-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+.lg-vc-bar b { font-size: 11.5px; font-weight: 600; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lg-vc-bar.is-spent b { font-weight: 800; color: var(--text-primary); }
+.lg-vc-bar.is-over b { color: var(--danger); }
+.lg-vc-bar i { width: 32px; border-radius: 4px 4px 0 0; background: var(--lg-bar-muted); }
+.lg-vc-bar.is-spent i { background: var(--accent); }
+.lg-vc-bar.is-over i { background: var(--danger); }
+.lg-vc-labels { display: flex; gap: 8px; padding: 6px 0 0 38px; }
+.lg-vc-labels > div { flex: 1 0 76px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.lg-vc-labels strong { font-size: 12.5px; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
+.lg-vc-labels em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.lg-vc-labels em.is-over { color: var(--danger); font-weight: 800; }
+.lg-vc-labels em.is-left { color: var(--lg-ok); }
+.lg-donut { display: block; width: 180px; height: 180px; margin: 6px auto 10px; }
+.lg-donut circle { fill: none; stroke-width: 26; transition: stroke-width .12s; }
+.lg-donut circle:hover { stroke-width: 32; }
+.lg-donut text { fill: var(--text-secondary); font-size: 12px; text-anchor: middle; }
+.lg-donut text.is-big { fill: var(--text-primary); font-size: 18px; font-weight: 800; }
+.lg-pie-key { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.lg-bsum-list .lg-pct { flex: none; width: 40px; text-align: right; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.lg-bsum-grp li { min-height: 34px; border-bottom: 0; font-size: 13.5px; color: var(--text-secondary); } /* 카드 안 항목: 묶음보다 작고 연하게 */
 @media (max-width: 720px) {
   .lg-modal { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 86vh; border-radius: 20px 20px 0 0;
     padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
-  .lg-sumt .bar { width: 26%; }
 }
 .lg-sum span { font-size: 13px; font-weight: 600; }
 .lg-sum small { font-size: 12px; font-weight: 600; opacity: .8; margin-left: 6px; }
-.lg-sum .lg-sum-all { font-size: 15px; font-weight: 700; opacity: .7; margin-left: 2px; }
 .lg-sum strong { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lg-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .lg-sheet-close, .lg-backdrop, .lg-dock, .lg-grab { display: none; }
 .lg-note { margin: 4px 2px 0; font-size: 12px; color: var(--text-muted); line-height: 1.6; }
-.lg-user { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -8px 0 14px; font-size: 13px; color: var(--text-secondary); }
-.lg-user b { font-weight: 700; color: var(--text-primary); }
 .lg-share { padding: 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
 .lg-share h2 { margin: 0; font-size: 15px; font-weight: 800; }
 .lg-share p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
@@ -250,6 +306,11 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .lg-toast.is-ok { background: #047857; color: #ffffff; }
 @media (max-width: 720px) { .lg-toast { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.lg-undo { position: fixed; left: 50%; bottom: 28px; z-index: 61; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; border-radius: 12px;
+  background: #1c1c1a; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+.lg-undo.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.lg-undo button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: #3a3a36; color: #9cc3f5; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.lg-undo button:hover { background: #4a4a45; }
 @media (prefers-reduced-motion: reduce) { .lg-toast { transition: none; } }
 .lg-rename { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
 .lg-rename .lg-field { flex: 1; min-width: 160px; }
@@ -271,15 +332,19 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-auth p { margin: 0; font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; }
 .lg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--grid); }
 .lg-tabs button { font: inherit; font-size: 14px; font-weight: 700; min-height: 42px; border: none; border-radius: 9px; background: transparent; color: var(--text-secondary); cursor: pointer; }
-.lg-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.lg-cat-who { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.lg-tabs button[aria-selected="true"], .lg-tabs button[aria-pressed="true"] { background: var(--surface); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .lg-hint { font-size: 12px; font-weight: 400; color: var(--text-muted); }
 
 /* 한 달 예산 (시트 한 장): PC 는 가운데 좁은 카드, 휴대폰은 화면 가득 + 아래 버튼 고정 */
-.lg-bd-wrap { max-width: 600px; }
+/* 한 달 예산 팝업: 머리 · 아래 버튼은 고정, 가운데 표만 스크롤 */
+.lg-bd-pop { position: fixed; z-index: 71; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100% - 32px)); max-height: 88vh;
+  display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); outline: none; }
+.lg-bd-pop .lg-bd-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .lg-bd { overflow: hidden; --bd-line: #dcdbd5; --bd-head: #f1f1ee; }
 @media (prefers-color-scheme: dark) { .lg-bd { --bd-line: #3a3a36; --bd-head: #232321; } }
 .lg-bd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 24px 22px 16px; }
-.lg-bd-head h1 { margin: 0; font-size: 22px; font-weight: 800; }
+.lg-bd-head h2 { margin: 0; font-size: 22px; font-weight: 800; }
 .lg-bd-head p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
 .lg-bd-total { text-align: right; }
 .lg-bd-total span { display: block; font-size: 12px; color: var(--text-muted); }
@@ -305,12 +370,12 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-bd-foot { padding: 14px 22px 22px; border-top: 1px solid var(--bd-line); display: flex; flex-direction: column; gap: 10px; }
 .lg-bd-btns { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 720px) {
-  .lg-bd-wrap { padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
-  .lg-bd { border: 0; border-radius: 0; }
+  /* 휴대폰도 PC처럼 가운데 뜨는 창: 둘레를 조금 남기고 모서리는 둥글게 */
+  .lg-bd-pop { width: calc(100% - 24px); max-height: calc(100dvh - 48px); border-radius: 18px; }
   .lg-bd-head { padding: 20px 16px 14px; }
   .lg-bd-sheet input { font-size: 16px; } /* iOS 는 16px 보다 작은 칸을 누르면 확대한다 */
   .lg-bd-x { opacity: 1; }
-  .lg-bd-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .lg-bd-foot { flex: none; background: var(--surface); padding: 12px 16px 14px; } /* 팝업 맨 아래에 붙어 있다 */
   .lg-bd-btns .lg-btn { flex: 1; min-height: 52px; font-size: 16px; border-radius: 14px; }
   .lg-bd-btns .lg-btn.is-ghost { flex: 0 0 auto; }
 }
@@ -318,13 +383,15 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 /* 넓은 화면: 스프레드시트 입력 (입력 칸이 없으니 한 단) */
 .lg-grid.is-sheet { grid-template-columns: minmax(0, 1fr); }
 /* 칸마다 선이 있는 격자 · 왼쪽 행 번호 · 위 회색 머리글 · 고른 칸은 굵은 테두리 (엑셀 · 구글 시트처럼) */
-.lg-sheet-box { --sh-line: #dcdbd5; --sh-head: #f1f1ee; --sh-head-on: #dbe7f7; overflow: auto; max-height: calc(100vh - 220px); border-radius: 14px; }
-@media (prefers-color-scheme: dark) { .lg-sheet-box { --sh-line: #3a3a36; --sh-head: #232321; --sh-head-on: #1e3350; } }
-.lg-sheet { width: 100%; min-width: 960px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.lg-sheet-box { --sh-line: #dcdbd5; --sh-head: #f1f1ee; --sh-blank: #f6f6f2; --sh-stripe: #dedcd4; --sh-top: #fdf1b8; --sh-head-on: #dbe7f7; overflow: auto; max-height: calc(100vh - 220px); border-radius: 14px; }
+@media (prefers-color-scheme: dark) { .lg-sheet-box { --sh-line: #3a3a36; --sh-head: #232321; --sh-blank: #1d1d1b; --sh-stripe: #34342f; --sh-top: #3d3413; --sh-head-on: #1e3350; } }
+.lg-sheet { width: 100%; min-width: 980px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .lg-sheet th, .lg-sheet td { border-right: 1px solid var(--sh-line); border-bottom: 1px solid var(--sh-line); }
 .lg-sheet tr > :last-child { border-right: 0; }
 .lg-sheet thead th { position: sticky; top: 0; z-index: 2; height: 30px; padding: 0 8px; text-align: center; font-size: 12px; font-weight: 600;
   color: var(--text-secondary); background: var(--sh-head); white-space: nowrap; }
+/* 공동분류 · 구분 머리만 노란색 (같이 쓰는 돈 쪽 칸) */
+.lg-sheet thead th.is-top { background: var(--sh-top); }
 .lg-sheet td { padding: 0; height: 32px; vertical-align: middle; background: var(--surface); }
 /* 행 번호 (맨 왼쪽): 지금 고르고 있는 줄은 파랗게 */
 .lg-sheet .lg-rn { position: sticky; left: 0; z-index: 1; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--sh-head); }
@@ -334,6 +401,11 @@ select.lg-input { -webkit-appearance: none; appearance: none; cursor: pointer; f
 .lg-sheet tr.is-err .lg-rn { box-shadow: inset 3px 0 0 var(--danger); color: var(--danger); }
 .lg-sheet tr.is-err td:not(.lg-rn) { background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
 .lg-sheet tr.is-new .lg-rn { color: var(--accent); font-size: 15px; }
+/* 아직 적지 않은 빈 줄: 옅은 회색 바탕 + 주체 이름 연하게. 적기 시작하면(누르거나 고치면) 흰 바탕으로 */
+/* 아직 안 적은 빈 줄: 빗금 (누르거나 적기 시작하면 흰 칸) */
+.lg-sheet tr.is-new:not(.is-ins):not(.is-dirty):not(:focus-within) td:not(.lg-rn) {
+  background: repeating-linear-gradient(135deg, var(--sh-blank) 0 6px, var(--sh-stripe) 6px 7px); }
+.lg-sheet tr.is-new:not(.is-dirty) .lg-sheet-by .lg-person { opacity: .5; }
 .lg-sheet .lg-sheet-by { padding: 0 6px; white-space: nowrap; overflow: hidden; }
 .lg-sheet .lg-sheet-by .lg-person { font-size: 11px; padding: 3px 7px; }
 .lg-cell { font: inherit; font-size: 13.5px; color: var(--text-primary); background: transparent; border: 0; border-radius: 0; outline: none; display: block;
@@ -347,22 +419,29 @@ select.lg-cell { -webkit-appearance: none; appearance: none; cursor: pointer; pa
 .lg-cell[type="date"]::-webkit-calendar-picker-indicator { opacity: .35; cursor: pointer; }
 .lg-cell[type="date"]:focus::-webkit-calendar-picker-indicator, .lg-cell[type="date"]:hover::-webkit-calendar-picker-indicator { opacity: .8; }
 /* 지우기 · 추가 버튼: 마우스를 올리거나 그 줄을 고를 때만 */
-.lg-sheet td.lg-sheet-act { text-align: center; }
-.lg-sheet-btn { font: inherit; font-size: 15px; line-height: 1; color: var(--text-muted); background: none; border: 0; border-radius: 6px; cursor: pointer;
-  min-width: 26px; height: 24px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; opacity: 0; }
-.lg-sheet tr:hover .lg-sheet-btn, .lg-sheet tr:focus-within .lg-sheet-btn, .lg-sheet-btn.is-add, .lg-sheet-btn.is-del { opacity: 1; }
-.lg-sheet-btn:hover { color: var(--danger); background: var(--grid); }
-.lg-sheet-btn.is-add { color: var(--accent); }
-.lg-sheet-btn.is-add:hover { color: #fff; background: var(--accent); }
-.lg-sheet-btn.is-del { font-size: 11.5px; font-weight: 800; color: #fff; background: var(--danger); }
-.lg-sheet-btn:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 1px; }
+.lg-daycell { display: flex; align-items: center; padding-right: 8px; font-size: 13px; color: var(--text-muted); }
+.lg-daycell .lg-cell { flex: 1; min-width: 0; width: auto; text-align: right; padding-right: 2px; }
+.lg-sheet .lg-rn { overflow: visible; }
+/* × (줄 위쪽)와 + (줄 아래 경계)는 둘 다 14px, 사이를 7px 띄운다 */
+.lg-del-x { position: absolute; left: 50%; top: 4px; z-index: 3; width: 14px; height: 14px; margin-left: -7px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--danger); color: #fff; font: inherit; font-size: 11px; font-weight: 700; line-height: 14px; cursor: pointer; opacity: 0; }
+.lg-sheet tbody tr:hover .lg-del-x { opacity: 1; }
+.lg-sheet tbody tr:hover .lg-rn-num { visibility: hidden; }
+.lg-del-x:hover { transform: scale(1.12); }
+.lg-sheet tbody tr:hover .lg-rn { z-index: 2; } /* + 단추가 아랫줄 번호 칸에 가리지 않게 */
+.lg-ins-btn { position: absolute; left: 50%; bottom: -7px; z-index: 4; width: 14px; height: 14px; margin-left: -7px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 700; line-height: 14px; cursor: pointer; opacity: 0; box-shadow: 0 1px 4px rgba(0,0,0,.25); transition: opacity .12s; }
+.lg-sheet tbody tr:hover .lg-ins-btn, .lg-ins-btn:focus-visible { opacity: .9; }
+.lg-ins-btn:hover { opacity: 1; transform: scale(1.1); }
+.lg-sheet tr.is-ins-line td { box-shadow: inset 0 -3px 0 var(--accent); }
+.lg-sheet tr.is-ins td:not(.lg-rn) { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.lg-sheet tr.is-ins .lg-rn { box-shadow: inset 3px 0 0 var(--accent); }
 .lg-sheet-empty { padding: 14px 12px !important; text-align: center; font-size: 13px; color: var(--text-muted); }
 /* 맨 아래 합계 줄 */
 .lg-sheet tfoot td { position: sticky; bottom: 0; z-index: 2; height: 34px; padding: 0 7px; background: var(--sh-head); font-weight: 800; border-bottom: 0;
   border-top: 2px solid var(--sh-line); }
 .lg-sheet tfoot .lg-rn { z-index: 3; }
 .lg-sheet tfoot .is-num { text-align: right; font-size: 14px; }
-.lg-sheet-manage { padding: 12px 16px; border-top: 1.5px solid var(--border); }
 @media (prefers-color-scheme: dark) { .lg-cell[type="date"] { color-scheme: dark; } }
 
 @media (max-width: 720px) {
@@ -432,22 +511,75 @@ const ROW_ICONS = {
 const RowIcon = ({ k }) => (
   <svg className="lg-lrow-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ROW_ICONS[k]}</svg>
 );
+// 오른쪽 위 내 이름 동그라미: 누르면 초대 링크 복사 · 내 설정 · 로그아웃 (PC · 휴대폰 같은 모양)
+const MENU_ICONS = {
+  link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
+  me: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  out: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />,
+  sum: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />,
+};
+const MenuIcon = ({ k, size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{MENU_ICONS[k]}</svg>
+);
+function AccountMenu({ name, color, onInvite, onProfile, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+  const btnRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = e => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = e => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus(); } };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    boxRef.current?.querySelector('[role="menuitem"]')?.focus();
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const pick = fn => () => { setOpen(false); fn(); };
+  return (
+    <div className="lg-acct" ref={boxRef}>
+      <button
+        ref={btnRef} type="button" className="lg-acct-btn" style={{ background: color }} onClick={() => setOpen(v => !v)}
+        aria-haspopup="menu" aria-expanded={open} aria-label={`${name} 메뉴`} title={name}
+      >{(name || '?').slice(0, 1)}</button>
+      {open && (
+        <div className="lg-acct-menu" role="menu" aria-label={`${name} 메뉴`}>
+          <p className="lg-acct-name">{name}</p>
+          <button type="button" role="menuitem" onClick={pick(onInvite)}><MenuIcon k="link" />초대 링크 복사</button>
+          <button type="button" role="menuitem" onClick={pick(onProfile)}><MenuIcon k="me" />내 설정</button>
+          <button type="button" role="menuitem" className="is-danger" onClick={pick(onLogout)}><MenuIcon k="out" />로그아웃</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const RowChevron = () => (
   <svg className="lg-lrow-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
 );
 
 // 고르는 줄: 아이콘 · 이름 · 값 · ›. 줄 전체를 투명한 select 가 덮어서 어디를 눌러도 고르는 창이 열린다
-function PickRow({ icon, label, value, text, options, onChange, accent }) {
+// onManage 가 있으면 이름 바로 옆에 톱니바퀴 (PC 표 머리 '공동분류 ⚙' 와 같은 모양).
+// 그때는 <label> 대신 <div>: label 안의 버튼은 줄 전체를 누를 때 같이 눌려 버린다 (줄은 위에 깔린 select 가 받는다)
+// options 에 group 이 있으면 묶음마다 <optgroup>
+function PickRow({ icon, label, value, text, options, onChange, accent, onManage }) {
+  const grouped = options.some(o => 'group' in o); // group 이 빈 값이면 '묶음 없음' (맨 뒤)
+  const opt = o => <option key={o.value} value={o.value}>{o.label}</option>;
+  const Wrap = onManage ? 'div' : 'label';
   return (
-    <label className="lg-lrow is-pick">
+    <Wrap className="lg-lrow is-pick">
       <RowIcon k={icon} />
       <span className="lg-lrow-k">{label}</span>
+      {onManage && (
+        <button type="button" className="lg-gear lg-lrow-gear" onClick={onManage} aria-label={`${label} 추가 · 수정 · 삭제`} title={`${label} 관리`} aria-haspopup="dialog"><Gear /></button>
+      )}
       <span className="lg-lrow-v" style={accent ? { color: accent } : undefined}>{text}</span>
       <RowChevron />
       <select aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {grouped
+          ? [...options.filter(o => !('group' in o)).map(opt), ...catGroups(options.filter(o => 'group' in o)).map(g => <optgroup key={g.group || NO_GROUP} label={g.group || NO_GROUP}>{g.items.map(opt)}</optgroup>)]
+          : options.map(opt)}
       </select>
-    </label>
+    </Wrap>
   );
 }
 
@@ -477,105 +609,224 @@ function TextRow({ icon, label, value, onChange, placeholder, maxLength }) {
   );
 }
 
-// 항목 새로 추가 (관리 칸 안)
-function CatAdd({ onAdd }) {
-  const [text, setText] = useState('');
-  const commit = () => {
-    const v = text.trim();
-    if (v) onAdd(v);
-    setText('');
-  };
+// 톱니바퀴 아이콘 (선만)
+const Gear = () => (
+  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+// 결제수단 관리 팝업 (넓은 화면: 표 머리 '결제수단' 옆 톱니바퀴). 줄마다 수정 · 삭제, 맨 아래 새로 추가.
+// 수정 · 삭제해도 이미 적은 내역의 결제수단 글자는 그대로 남는다
+// 이름 목록 한 묶음: 줄마다 수정 · 삭제 (결제수단 · 분류 관리 팝업에서 같이 쓴다).
+// run(fn, 실패 문구): 팝업이 busy · 오류 문구를 맡는다. names: 겹치는지 볼 이름 전체
+// 공동분류 = 한 달 예산의 묶음(group) > 항목(name). 묶음이 달라도 항목 이름이 같을 수 있어 고르기 값은 '묶음\t항목'
+const CAT_SEP = '\t';
+const catKey = (group, name) => (name ? `${group || ''}${CAT_SEP}${name}` : '');
+const splitCatKey = k => {
+  const i = k.indexOf(CAT_SEP);
+  return i < 0 ? { catGroup: '', cat: k } : { catGroup: k.slice(0, i), cat: k.slice(i + 1) };
+};
+// 예산 항목 [{ group, name, amount }] → 공동분류 [{ id(=key), group, name }] (이름 없는 줄 · 겹치는 줄은 뺀다)
+const budgetCats = items => {
+  const seen = new Set();
+  return (items || []).filter(it => (it.name || '').trim()).map(it => ({ id: catKey(it.group, it.name.trim()), group: it.group || '', name: it.name.trim() }))
+    .filter(c => (seen.has(c.id) ? false : seen.add(c.id)));
+};
+
+// 공동분류 묶음: [{ group, items }] 처음 나온 순서, '묶음 없음'(빈 값)은 맨 뒤
+const catGroups = cats => {
+  const m = new Map();
+  cats.forEach(c => {
+    const g = c.group || '';
+    if (!m.has(g)) m.set(g, []);
+    m.get(g).push(c);
+  });
+  const out = [...m].filter(([g]) => g).map(([group, items]) => ({ group, items }));
+  if (m.has('')) out.push({ group: '', items: m.get('') });
+  return out;
+};
+const NO_GROUP = '묶음 없음';
+
+// 공동분류 고르기 목록 (<select> 안): 없음 + 예산 묶음마다 <optgroup>. value = catKey. 예산에 없는 예전 값은 맨 위에 그대로
+function CatOptions({ cats, value }) {
+  const known = !value || cats.some(c => c.id === value);
+  const old = known ? null : splitCatKey(value);
   return (
-    <div className="lg-line">
-      <span className="lg-line-k">항목</span>
-      <div className="lg-new" style={{ marginTop: 0 }}>
-        <input
-          className="lg-input" value={text} placeholder="새 항목 이름" aria-label="새 항목 이름" maxLength={30}
-          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
-        />
-        <button type="button" className="lg-btn is-ghost" onClick={commit} disabled={!text.trim()}><Plus />추가</button>
-      </div>
-    </div>
+    <>
+      <option value="">없음</option>
+      {old && <option value={value}>{old.catGroup ? `${old.cat} (${old.catGroup})` : old.cat}</option>}
+      {catGroups(cats).map(g => (
+        <optgroup key={g.group || NO_GROUP} label={g.group || NO_GROUP}>{g.items.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
+      ))}
+    </>
   );
 }
 
-// 결제수단: 내 결제수단(서버)만 버튼으로. '+ 추가'로 서버에 더하고, '편집'에서 × 로 지운다.
-// 다른 사람이 적은 내역을 고칠 때 그 사람 결제수단도 골라진 채로 보이게 current 를 같이 띄운다
-function PaySet({ pays, value, onChange, onAdd, onDelete }) {
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState('');
+function ManageList({ items, names, busy, run, onRename, onDelete, onMsg, empty }) {
+  const [editId, setEditId] = useState(null); // 이름 고치는 중
+  const [editText, setEditText] = useState('');
+  const [askDel, setAskDel] = useState(null); // '정말 삭제?' 묻는 중
+  const startEdit = x => { setEditId(x.id); setEditText(x.name); setAskDel(null); onMsg(''); };
+  const saveEdit = async x => {
+    const name = editText.trim();
+    if (!name || name === x.name) { setEditId(null); return; }
+    if (names.includes(name)) { onMsg('이미 있는 이름이에요.'); return; }
+    if (await run(() => onRename(x.id, name), '수정하지 못했어요.')) setEditId(null);
+  };
+  const remove = x => run(() => onDelete(x.id), '삭제하지 못했어요.').then(() => setAskDel(null));
+  if (items.length === 0) return <p className="lg-hint" style={{ margin: 0 }}>{empty}</p>;
+  return (
+    <ul className="lg-pay-list">
+      {items.map(x => (
+        <li key={x.id}>
+          {editId === x.id ? (
+            <>
+              <input
+                className="lg-input" autoFocus value={editText} maxLength={30} aria-label={`${x.name} 새 이름`}
+                onChange={e => setEditText(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') { e.preventDefault(); saveEdit(x); }
+                  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setEditId(null); }
+                }}
+              />
+              <button type="button" className="lg-btn lg-small" onClick={() => saveEdit(x)} disabled={busy}>저장</button>
+              <button type="button" className="lg-btn is-ghost lg-small" onClick={() => setEditId(null)}>취소</button>
+            </>
+          ) : (
+            <>
+              <span className="lg-pay-name">{x.name}</span>
+              {askDel === x.id ? (
+                <>
+                  <button type="button" className="lg-btn is-danger lg-small" onClick={() => remove(x)} disabled={busy}>정말 삭제</button>
+                  <button type="button" className="lg-btn is-ghost lg-small" onClick={() => setAskDel(null)}>취소</button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="lg-btn is-ghost lg-small" onClick={() => startEdit(x)} disabled={busy} aria-label={`${x.name} 수정`}>수정</button>
+                  <button type="button" className="lg-btn is-ghost lg-small" onClick={() => { setAskDel(x.id); setEditId(null); }} disabled={busy} aria-label={`${x.name} 삭제`}>삭제</button>
+                </>
+              )}
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// 팝업 안 busy · 오류 문구
+function useRun() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const names = pays.map(x => x.name);
-  const extra = value && value !== NO_PAY && !names.includes(value) ? [value] : [];
-  const commit = async () => {
-    const v = text.trim();
-    if (!v) { setAdding(false); return; }
+  const run = async (fn, fail) => {
     setBusy(true);
     setMsg('');
     try {
-      await onAdd(v);
-      onChange(v);
-      setText('');
-      setAdding(false);
+      await fn();
+      return true;
     } catch (e) {
-      setMsg(e?.message || '추가하지 못했어요.');
+      setMsg(e?.message || fail);
+      return false;
     } finally {
       setBusy(false);
     }
   };
-  const remove = async x => {
-    setBusy(true);
-    setMsg('');
-    try {
-      await onDelete(x.id);
-      if (value === x.name) onChange(NO_PAY);
-    } catch (e) {
-      setMsg(e?.message || '지우지 못했어요.');
-    } finally {
-      setBusy(false);
-    }
+  return { busy, msg, setMsg, run };
+}
+
+// 결제수단 관리 팝업 (넓은 화면: 표 머리 '결제수단' 옆 톱니바퀴). 줄마다 수정 · 삭제, 맨 아래 새로 추가.
+// 수정 · 삭제해도 이미 적은 내역의 결제수단 글자는 그대로 남는다
+// 결제수단도 사람마다 따로: owner(처음 보여 줄 사람 = 누른 줄의 주인, 없으면 나). 같이 쓰는 사람이 있으면 위에서 사람을 바꿔 고칠 수 있다
+function PayManageModal({ pays: allPays, owner, members = [], meId, onAdd, onRename, onDelete, onClose }) {
+  const { busy, msg, setMsg, run } = useRun();
+  const [newText, setNewText] = useState('');
+  const [who, setWho] = useState(owner ?? meId);
+  const pays = allPays.filter(p => p.owner == null || Number(p.owner) === Number(who));
+  const names = pays.map(x => x.name);
+  const add = async e => {
+    e.preventDefault();
+    const name = newText.trim();
+    if (!name) return;
+    if (names.includes(name)) { setMsg('이미 있는 결제수단이에요.'); return; }
+    if (await run(() => onAdd(name, who), '추가하지 못했어요.')) setNewText('');
   };
   return (
-    <div className="lg-line is-top" role="group" aria-labelledby="lg-pay-label">
-      <div className="lg-line-k">
-        <span id="lg-pay-label">결제수단</span>
-        {pays.length > 0 && (
-          <button type="button" className="lg-link-btn" onClick={() => { setEditing(v => !v); setAdding(false); }} aria-pressed={editing}>
-            {editing ? '완료' : '편집'}
-          </button>
-        )}
-      </div>
-      <div className="lg-line-v">
-      <div className="lg-chips">
-        {!editing && [NO_PAY, ...extra, ...names].map(o => (
-          <button key={o} type="button" className="lg-chip" aria-pressed={o === value} onClick={() => onChange(o)}>{o}</button>
-        ))}
-        {editing && pays.map(x => (
-          <button key={x.id} type="button" className="lg-chip lg-chip-x" onClick={() => remove(x)} disabled={busy} aria-label={`${x.name} 지우기`}>
-            {x.name}<span className="x" aria-hidden="true">×</span>
-          </button>
-        ))}
-        {!editing && !adding && (
-          <button type="button" className="lg-chip is-add" onClick={() => setAdding(true)} aria-label="결제수단 새로 추가">+ 추가</button>
-        )}
-      </div>
-      {adding && (
-        <div className="lg-new">
-          <input
-            className="lg-input" autoFocus value={text} placeholder="예: 우리카드, 현대카드, 계좌이체" aria-label="새 결제수단 이름" maxLength={30}
-            onChange={e => setText(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') setAdding(false); }}
-          />
-          <button type="button" className="lg-btn" onClick={commit} disabled={busy}>확인</button>
-          <button type="button" className="lg-btn is-ghost" onClick={() => { setText(''); setAdding(false); setMsg(''); }}>취소</button>
+    <Modal labelledBy="lg-pay-title" onClose={onClose}>
+      <div className="lg-modal-head">
+        <div>
+          <h2 id="lg-pay-title">결제수단 관리</h2>
+          <p>{members.length > 1 ? `${whoWord(members, meId, who)} 결제수단 목록이에요. ` : ''}수정 · 삭제해도 이미 적은 내역의 결제수단은 그대로 남아요.</p>
         </div>
-      )}
-      {editing && <p className="lg-hint" style={{ margin: 0 }}>지워도 이미 적은 내역의 결제수단은 그대로 남아요.</p>}
-      {msg && <p className="lg-err" role="alert" style={{ margin: 0 }}>{msg}</p>}
+        <button type="button" className="lg-btn is-ghost lg-small" onClick={onClose}>닫기</button>
       </div>
+      <WhoTabs members={members} meId={meId} who={who} label="누구의 결제수단" onPick={id => { setWho(id); setNewText(''); setMsg(''); }} />
+      <ManageList items={pays} names={names} busy={busy} run={run} onRename={onRename} onDelete={onDelete} onMsg={setMsg} empty="아직 결제수단이 없어요. 아래에서 추가해 보세요." />
+      <form className="lg-pay-add" onSubmit={add}>
+        <input className="lg-input" value={newText} maxLength={30} placeholder="예: 우리카드, 현대카드, 계좌이체" aria-label="새 결제수단 이름" onChange={e => setNewText(e.target.value)} />
+        <button type="submit" className="lg-btn" disabled={busy || !newText.trim()}>추가</button>
+      </form>
+      {msg && <p className="lg-err" role="alert" style={{ margin: 0 }}>{msg}</p>}
+    </Modal>
+  );
+}
+
+// 그 사람의 결제수단 이름들. owner 가 없는 예전 서버 응답이면 전부(= 내 것)
+const paysOfOwner = (pays, owner) => pays.filter(p => p.owner == null || Number(p.owner) === Number(owner)).map(p => p.name);
+// 관리 팝업 위 '누구 목록' 고르기 (같이 쓰는 사람이 있을 때만)
+function WhoTabs({ members, meId, who, onPick, label }) {
+  if (members.length < 2) return null;
+  return (
+    <div className="lg-tabs lg-cat-who" role="group" aria-label={label}>
+      {members.map(m => (
+        <button key={m.id} type="button" aria-pressed={Number(m.id) === Number(who)} onClick={() => onPick(m.id)}>
+          {Number(m.id) === Number(meId) ? `나 (${m.name})` : m.name}
+        </button>
+      ))}
     </div>
+  );
+}
+const whoWord = (members, meId, who) => (Number(who) === Number(meId) ? '내' : `${members.find(m => Number(m.id) === Number(who))?.name || '–'}님의`);
+
+// 그 사람의 개인분류 이름들. owner 가 없는 예전 서버 응답이면 개인분류 전부
+const catsOfOwner = (catList, owner) => catList.filter(c => !c.shared && (c.owner == null || Number(c.owner) === Number(owner))).map(c => c.name);
+
+// 분류 관리 팝업. shared: 공동분류(같이 쓰는 사람 모두 같은 목록, 누구나 고침) / 아니면 개인분류(나만의 목록).
+// 표 머리 '공동분류' · '개인분류' 옆 톱니바퀴, 휴대폰은 입력 창 '공동분류' · '개인분류' 이름 옆 톱니바퀴. 수정 · 삭제해도 이미 적은 내역의 분류 글자는 그대로
+// 개인분류 관리 (한 줄 목록). 공동분류는 한 달 예산의 묶음 > 항목이라 예산 팝업에서 고친다
+// 개인분류는 사람마다 따로: owner(처음 보여 줄 사람 = 누른 줄의 주인, 없으면 나). 같이 쓰는 사람이 있으면 위에서 사람을 바꿔 고칠 수 있다
+function CatManageModal({ shared, cats, owner, members = [], meId, onAdd, onRename, onDelete, onClose }) {
+  const { busy, msg, setMsg, run } = useRun();
+  const [newText, setNewText] = useState('');
+  const [who, setWho] = useState(owner ?? meId);
+  const items = cats.filter(x => !!x.shared === shared && (shared || x.owner == null || Number(x.owner) === Number(who)));
+  const names = items.map(x => x.name);
+  const title = shared ? '공동분류' : '개인분류';
+  const add = async e => {
+    e.preventDefault();
+    const name = newText.trim();
+    if (!name) return;
+    if (names.includes(name)) { setMsg(`이미 있는 ${title}예요.`); return; }
+    if (await run(() => onAdd(name, shared, shared ? undefined : who), '추가하지 못했어요.')) setNewText('');
+  };
+  return (
+    <Modal labelledBy="lg-cat-title" onClose={onClose}>
+      <div className="lg-modal-head">
+        <div>
+          <h2 id="lg-cat-title">{title} 관리</h2>
+          <p>{shared ? '같이 쓰는 사람 모두에게 같은 목록이 보여요.' : `${whoWord(members, meId, who)} 개인분류 목록이에요.`} 수정 · 삭제해도 이미 적은 내역의 {title}는 그대로 남아요.</p>
+        </div>
+        <button type="button" className="lg-btn is-ghost lg-small" onClick={onClose}>닫기</button>
+      </div>
+      {!shared && <WhoTabs members={members} meId={meId} who={who} label="누구의 개인분류" onPick={id => { setWho(id); setNewText(''); setMsg(''); }} />}
+      <ManageList items={items} names={names} busy={busy} run={run} onRename={onRename} onDelete={onDelete} onMsg={setMsg} empty={`아직 ${title}가 없어요. 아래에서 추가해 보세요.`} />
+      <form className="lg-pay-add" onSubmit={add}>
+        <input className="lg-input" value={newText} maxLength={30} placeholder={`새 ${title} 이름`} aria-label={`새 ${title} 이름`} onChange={e => setNewText(e.target.value)} />
+        <button type="submit" className="lg-btn" disabled={busy || !newText.trim()}>추가</button>
+      </form>
+      {msg && <p className="lg-err" role="alert" style={{ margin: 0 }}>{msg}</p>}
+    </Modal>
   );
 }
 
@@ -601,9 +852,43 @@ function Modal({ labelledBy, onClose, children }) {
   );
 }
 
-// 요약 팝업: 그 달 내역을 주체별 · 구분별 · 항목별로 묶어 금액 · 건수 · 비율로 보여준다
-function SummaryModal({ title, rows, groups, onClose }) {
+// 요약 팝업: 공동분류(한 달 예산의 묶음 > 항목)만. 맨 위 '예산 중 쓴 돈 · 남음/초과', 아래 묶음별 항목마다 남음(초록)/초과(빨강) 한마디
+// 차트 숫자: 만 원 단위로 짧게 (1만 원 아래는 원 그대로)
+const manWon = n => (Math.abs(n) < 10000 ? `${won(n)}원` : `${+(n / 10000).toFixed(1)}만`);
+// 차트 눈금: 최댓값을 넉넉히 덮는 깔끔한 간격 4칸
+const niceTicks = max => {
+  if (!(max > 0)) return { top: 10000, ticks: [] };
+  const raw = max / 4;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * p).find(v => v >= raw);
+  return { top: step * 4, ticks: [1, 2, 3, 4].map(k => step * k) };
+};
+const leftWords = (budget, spent) => {
+  const r = budget - spent;
+  if (r < 0) return { text: `${won(-r)}원 초과`, cls: 'is-over' };
+  if (r === 0) return { text: '딱 맞음', cls: '' };
+  return { text: `${won(r)}원 남음`, cls: 'is-left' };
+};
+
+// 탭 세 개: 공동분류 이번 달 목표(묶음별 예산 vs 쓴 돈 세로 막대) · 공동분류 지난달 비교(묶음별 가로 막대) · 개인분류(내 내역만)
+const SUM_TABS = [['shared', '공동분류', '이번 달 목표'], ['last', '공동분류', '지난달 비교'], ['mine', '개인분류', '']];
+const VC_H = 170; // 세로 막대 영역 높이(px)
+function SummaryModal({ title, ym, rows, cats, budgetItems, groupOf, meId, onClose }) {
   const closeRef = useRef(null);
+  const [tab, setTab] = useState('shared');
+  // 지난달 내역: 지난달 비교 탭을 처음 열 때 한 번 불러온다
+  const [prev, setPrev] = useState({ status: 'idle', rows: [] });
+  const [prevTry, setPrevTry] = useState(0); // 다시 불러오기 누를 때마다 +1
+  const wantPrev = tab === 'last';
+  useEffect(() => {
+    if (!wantPrev) return undefined;
+    let alive = true;
+    setPrev(p => (p.status === 'ok' ? p : { status: 'loading', rows: [] }));
+    api.listEntries(shiftYm(ym, -1))
+      .then(r => alive && setPrev({ status: 'ok', rows: r.entries || [] }))
+      .catch(() => alive && setPrev({ status: 'error', rows: [] }));
+    return () => { alive = false; };
+  }, [wantPrev, prevTry, ym]);
   useEffect(() => {
     const prev = document.activeElement;
     closeRef.current?.focus();
@@ -613,7 +898,63 @@ function SummaryModal({ title, rows, groups, onClose }) {
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; prev?.focus?.(); };
   }, [onClose]);
-  const total = rows.reduce((a, x) => a + x.amount, 0);
+  // 예산 항목별 금액 (같은 묶음 · 항목이 두 줄이면 더한다)
+  const budgetOf = new Map();
+  (budgetItems || []).forEach(it => {
+    const k = catKey(it.group, (it.name || '').trim());
+    if (k) budgetOf.set(k, (budgetOf.get(k) || 0) + (Number(it.amount) || 0));
+  });
+  // 쓴 돈: 그 달 내역 중 공동분류가 예산 항목인 것만
+  const spentMap = list => {
+    const m = new Map();
+    list.forEach(x => {
+      if (!x.cat) return;
+      const k = catKey(x.catGroup || groupOf(x.cat), x.cat);
+      if (budgetOf.has(k)) m.set(k, (m.get(k) || 0) + x.amount);
+    });
+    return m;
+  };
+  const spentOf = spentMap(rows);
+  const sumOf = (m, items) => items.reduce((a, c) => a + (m.get(c.id) || 0), 0);
+  const groups = catGroups(cats).map(g => ({ name: g.group || NO_GROUP, budget: sumOf(budgetOf, g.items), spent: sumOf(spentOf, g.items), items: g.items }));
+  const vc = niceTicks(Math.max(0, ...groups.map(g => Math.max(g.budget, g.spent))));
+  const vh = v => Math.round((v / vc.top) * (VC_H - 20));
+  // 지난달 비교: 같은 예산 묶음 기준으로 지난달 쓴 돈
+  const prevOf = spentMap(prev.rows);
+  const cmp = groups.map(g => ({ ...g, last: sumOf(prevOf, g.items) }));
+  const lc = niceTicks(Math.max(0, ...cmp.map(g => Math.max(g.spent, g.last))));
+  const lh = v => Math.round((v / lc.top) * (VC_H - 20));
+  const totalBudget = cats.reduce((a, c) => a + (budgetOf.get(c.id) || 0), 0);
+  const totalSpent = [...spentOf.values()].reduce((a, v) => a + v, 0);
+  const head = leftWords(totalBudget, totalSpent);
+  // 개인분류: 내가 쓴 내역만, 개인분류별로 더해 큰 순 (분류 없는 내역은 맨 끝 '없음')
+  const mine = rows.filter(x => x.by === meId);
+  const myMap = new Map();
+  mine.forEach(x => myMap.set(x.myCat || '', (myMap.get(x.myCat || '') || 0) + x.amount));
+  const myList = [...myMap.entries()].sort((a, b) => (!a[0]) - (!b[0]) || b[1] - a[1]);
+  const myTotal = mine.reduce((a, x) => a + x.amount, 0);
+  // 도넛 조각: 개인분류 큰 순으로 색 1~8번. 9개 이상이면 8번째부터 '기타'로 묶는다. 분류 없음은 회색, 맨 끝
+  const named = myList.filter(([k]) => k);
+  const noneAmt = myMap.get('') || 0;
+  const slices = (named.length > 8 ? [...named.slice(0, 7), ['기타', named.slice(7).reduce((a, [, v]) => a + v, 0), true]] : named)
+    .map(([k, v, etc], i) => ({ key: etc ? ' etc' : k, name: k, amount: v, color: `var(--lg-c${i + 1})` }));
+  if (noneAmt) slices.push({ key: '', name: '없음', amount: noneAmt, color: 'var(--lg-c-none)', muted: true });
+  let acc = 0;
+  slices.forEach(sl => {
+    sl.pct = myTotal > 0 ? (sl.amount / myTotal) * 100 : 0;
+    sl.start = acc;
+    acc += sl.pct;
+  });
+  const gap = slices.filter(sl => sl.pct > 0).length > 1 ? 0.8 : 0; // 조각 사이 틈(%)
+  const tabKey = e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const i = SUM_TABS.findIndex(t => t[0] === tab);
+      const next = SUM_TABS[(i + (e.key === 'ArrowRight' ? 1 : SUM_TABS.length - 1)) % SUM_TABS.length][0];
+      setTab(next);
+      document.getElementById(`lg-sum-tab-${next}`)?.focus();
+    }
+  };
   return (
     <>
       <button type="button" className="lg-modal-back" aria-label="닫기" onClick={onClose} />
@@ -624,56 +965,134 @@ function SummaryModal({ title, rows, groups, onClose }) {
           </div>
           <button ref={closeRef} type="button" className="lg-btn is-ghost lg-small" onClick={onClose}>닫기</button>
         </div>
-        <div className="lg-modal-total"><strong>{won(total)}원</strong></div>
-        {rows.length === 0 && <p className="lg-empty" style={{ padding: '24px 0' }}>고른 내역이 없어요.</p>}
-        {groups.map(g => {
-          const map = new Map();
-          rows.forEach(x => {
-            const k = g.key(x);
-            const v = map.get(k) || { amount: 0, count: 0 };
-            v.amount += x.amount;
-            v.count += 1;
-            map.set(k, v);
-          });
-          const list = [...map.entries()].sort((a, b) => b[1].amount - a[1].amount);
-          if (list.length < 2 && !g.always) return null; // 하나뿐이면 표가 의미 없다
-          const max = list.length ? list[0][1].amount : 1;
-          return (
-            <table key={g.label} className="lg-sumt">
-              <caption>{g.label}별</caption>
-              <thead>
-                <tr><th scope="col">{g.label}</th><th scope="col" className="n">금액</th><th scope="col" className="n">건수</th><th scope="col" className="n">비율</th><th scope="col" className="bar"><span className="lg-sr">막대</span></th></tr>
-              </thead>
-              <tbody>
-                {list.map(([k, v]) => (
-                  <tr key={k}>
-                    <th scope="row" style={{ fontWeight: 600 }}>{g.render ? g.render(k) : k}</th>
-                    <td className="n">{won(v.amount)}</td>
-                    <td className="n muted">{v.count}</td>
-                    <td className="n muted">{total ? `${Math.round((v.amount / total) * 1000) / 10}%` : '–'}</td>
-                    <td className="bar" aria-hidden="true"><span style={{ width: `${(v.amount / max) * 100}%`, background: g.color ? g.color(k) : undefined }} /></td>
-                  </tr>
+        <div className="lg-tabs is-3" role="tablist" aria-label="분석 기준">
+          {SUM_TABS.map(([k, label, sub]) => (
+            <button key={k} id={`lg-sum-tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls="lg-sum-panel"
+              tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={tabKey}>{label}{sub && <small>{sub}</small>}</button>
+          ))}
+        </div>
+        <div id="lg-sum-panel" role="tabpanel" aria-labelledby={`lg-sum-tab-${tab}`} className="lg-sum-panel">
+        {tab === 'mine' ? (
+          mine.length === 0 ? (
+            <p className="lg-empty" style={{ padding: '24px 0' }}>이번 달 내 내역이 없어요.</p>
+          ) : (
+            <>
+              <div className="lg-bsum-total">
+                <span>내가 쓴 돈</span>
+                <span><strong>{won(myTotal)}원</strong></span>
+              </div>
+              {/* 개인분류별 쓴 돈 비율 도넛 (가운데 합계) + 아래 목록 */}
+              <svg className="lg-donut" viewBox="0 0 180 180" role="img" aria-label={`개인분류별 쓴 돈 비율: ${slices.map(sl => `${sl.name} ${Math.round(sl.pct)}%`).join(', ')}`}>
+                <g transform="rotate(-90 90 90)">
+                  {slices.filter(sl => sl.pct > 0).map(sl => (
+                    <circle key={sl.key || '-'} cx="90" cy="90" r="62" pathLength="100" style={{ stroke: sl.color }}
+                      strokeDasharray={`${Math.max(sl.pct - gap, 0.3)} ${100 - Math.max(sl.pct - gap, 0.3)}`} strokeDashoffset={-sl.start}>
+                      <title>{`${sl.name} · ${won(sl.amount)}원 · ${Math.round(sl.pct)}%`}</title>
+                    </circle>
+                  ))}
+                </g>
+                <text x="90" y="84">내가 쓴 돈</text>
+                <text x="90" y="106" className="is-big">{manWon(myTotal)}</text>
+              </svg>
+              <ul className="lg-bsum-list">
+                {slices.map(sl => (
+                  <li key={sl.key || '-'}>
+                    <span className="lg-pie-key" style={{ background: sl.color }} aria-hidden="true" />
+                    <span className={`lg-bsum-name${sl.muted ? ' lg-muted' : ''}`}>{sl.name}</span>
+                    <span className="lg-pct">{Math.round(sl.pct)}%</span>
+                    <span className="lg-bsum-left">{won(sl.amount)}원</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          );
-        })}
+              </ul>
+            </>
+          )
+        ) : cats.length === 0 ? (
+          <p className="lg-empty" style={{ padding: '24px 0' }}>한 달 예산이 없어요. 공동분류 옆 톱니바퀴에서 예산을 넣어 보세요.</p>
+        ) : tab === 'shared' ? (
+          <>
+            {/* 맨 위: 쓴 돈 / 예산 숫자만 (넘었을 때만 빨간 '초과') */}
+            <div className="lg-bsum-total" style={{ justifyContent: 'flex-end' }}>
+              <span><strong>{won(totalSpent)}</strong> / {won(totalBudget)}원{head.cls === 'is-over' && <em className="is-over">{head.text}</em>}</span>
+            </div>
+            {/* 묶음마다 예산(회색) · 쓴 돈(파랑, 넘으면 빨강) 세로 막대 */}
+            <div className="lg-vc-wrap">
+              <div style={{ minWidth: 38 + groups.length * 84 }}>
+                <div className="lg-vc-plot" style={{ height: VC_H }}>
+                  {vc.ticks.map(t => (
+                    <div key={t} className="lg-vc-grid" style={{ bottom: vh(t) }} aria-hidden="true"><span>{manWon(t)}</span></div>
+                  ))}
+                  {groups.map(g => {
+                    const over = g.spent > g.budget;
+                    return (
+                      <div key={g.name} className="lg-vc-col" role="img" aria-label={`${g.name}: 예산 ${won(g.budget)}원, 쓴 돈 ${won(g.spent)}원`}
+                        title={`${g.name} · 예산 ${won(g.budget)}원 · 쓴 돈 ${won(g.spent)}원`}>
+                        <div className="lg-vc-bar"><b>{manWon(g.budget)}</b><i style={{ height: vh(g.budget) }} /></div>
+                        <div className={`lg-vc-bar is-spent${over ? ' is-over' : ''}`}><b>{manWon(g.spent)}</b><i style={{ height: vh(g.spent) }} /></div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="lg-vc-labels">
+                  {groups.map(g => {
+                    const r = g.budget - g.spent;
+                    return (
+                      <div key={g.name}>
+                        <strong>{g.name}</strong>
+                        {r < 0 && <em className="is-over">▲ {manWon(-r)} 초과</em>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </>
+        ) : tab === 'last' && cats.length > 0 ? (
+          prev.status === 'error' ? (
+            <p className="lg-empty" style={{ padding: '24px 0' }}>지난달 내역을 불러오지 못했어요. <button type="button" className="lg-btn is-ghost lg-small" onClick={() => setPrevTry(k => k + 1)}>다시 불러오기</button></p>
+          ) : prev.status !== 'ok' ? (
+            <p className="lg-empty" style={{ padding: '24px 0' }}>지난달 내역을 불러오는 중…</p>
+          ) : (
+            <>
+              <div className="lg-vc-wrap">
+                <div style={{ minWidth: 38 + cmp.length * 84 }}>
+                  <div className="lg-vc-plot" style={{ height: VC_H }}>
+                    {lc.ticks.map(t => (
+                      <div key={t} className="lg-vc-grid" style={{ bottom: lh(t) }} aria-hidden="true"><span>{manWon(t)}</span></div>
+                    ))}
+                    {cmp.map(g => (
+                      <div key={g.name} className="lg-vc-col" role="img" aria-label={`${g.name}: 지난달 ${won(g.last)}원, 이번 달 ${won(g.spent)}원`}
+                        title={`${g.name} · 지난달 ${won(g.last)}원 · 이번 달 ${won(g.spent)}원`}>
+                        <div className="lg-vc-bar"><b>{manWon(g.last)}</b><i style={{ height: lh(g.last) }} /></div>
+                        <div className="lg-vc-bar is-spent"><b>{manWon(g.spent)}</b><i style={{ height: lh(g.spent) }} /></div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="lg-vc-labels">
+                    {cmp.map(g => (
+                      <div key={g.name}>
+                        <strong>{g.name}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </>
+          )
+        ) : null}
+        </div>
       </div>
     </>
   );
 }
 
-// colors: { 값: '#색' } 를 주면 그 버튼은 그 색으로 (주체: 사람마다 고른 색). 골랐을 때는 색으로 꽉 채운다
-function FilterRow({ label, options, value, onPick, colors }) {
+function FilterRow({ label, options, value, onPick }) {
   return (
     <div className="lg-frow" role="group" aria-label={label}>
       <span>{label}</span>
       {[ALL, ...options].map(o => {
-        const c = colors?.[o];
         const on = o === value;
-        const style = c ? (on ? { background: c, borderColor: c, color: '#fff' } : { borderColor: c, color: 'var(--text-primary)' }) : undefined;
         return (
-          <button key={o} type="button" className="lg-chip" aria-pressed={on} onClick={() => onPick(o)} style={style}>
+          <button key={o} type="button" className="lg-chip" aria-pressed={on} onClick={() => onPick(o)}>
             {o}
           </button>
         );
@@ -682,7 +1101,7 @@ function FilterRow({ label, options, value, onPick, colors }) {
   );
 }
 
-const blank = (date, prev) => ({ amount: '', memo: '', note: '', date, kind: prev?.kind ?? KINDS[0], cat: prev?.cat ?? BASE_CATS[0], pay: prev?.pay ?? NO_PAY });
+const blank = (date, prev) => ({ amount: '', memo: '', note: '', date, kind: prev?.kind ?? KINDS[0], catGroup: prev?.catGroup ?? '', cat: prev?.cat ?? '', myCat: prev?.myCat ?? '', pay: prev?.pay ?? NO_PAY });
 
 // 초대 링크: 이 주소로 들어오면 가입 화면에 초대 코드가 채워진다
 const inviteLink = code => `${window.location.origin}/ledger?invite=${encodeURIComponent(code)}`;
@@ -766,35 +1185,62 @@ function ProfilePanel({ me, myColor, onMe, onFail, onClose }) {
 // 칸마다 입력 칸. 줄을 벗어나면(다른 줄 · 바깥 누르기) 또는 Enter 로 저장, Esc 는 되돌리기.
 // 맨 아래 '새 줄'에 적고 Enter 면 추가되고, 날짜 · 구분 · 항목 · 결제수단은 다음 새 줄에 그대로 남는다.
 // ↑ ↓ 는 금액 · 내용 · 비고 칸에서 위아래 줄로 (날짜 · 고르기 칸은 화살표로 값이 바뀌어서 뺀다)
-const SHEET_KEYS = ['date', 'amount', 'memo', 'kind', 'cat', 'pay', 'note'];
-const ARROW_COLS = ['amount', 'memo', 'note'];
-const toDraft = x => ({ date: x.date, amount: x.amount ? won(x.amount) : '', memo: x.memo || '', kind: x.kind, cat: x.cat || '', pay: x.pay || '', note: x.note || '' });
+const SHEET_KEYS = ['date', 'day', 'amount', 'memo', 'catGroup', 'cat', 'myCat', 'pay', 'kind', 'note'];
+const ARROW_COLS = ['date', 'amount', 'memo', 'note'];
+// 0원 내역도 금액 칸에 0 으로 보인다. 공동분류 묶음이 비어 있는 예전 내역은 예산에서 그 항목의 묶음을 찾아 채운다 (groupOf)
+// 날짜 칸은 '일'만 적는다 (해 · 달은 그 내역의 달 그대로, 새 줄은 보고 있는 달)
+const dayOf = date => String(Number(date.slice(8, 10)));
+const toDraft = (x, groupOf) => ({
+  date: x.date, day: dayOf(x.date), amount: x.amount != null ? won(x.amount) : '', memo: x.memo || '', kind: x.kind,
+  catGroup: x.catGroup || (x.cat && groupOf ? groupOf(x.cat) : '') || '', cat: x.cat || '', myCat: x.myCat || '', pay: x.pay || '', note: x.note || '',
+});
 const sameDraft = (a, b) => SHEET_KEYS.every(k => a[k] === b[k]);
-const newSeed = (date, prev) => ({ date, amount: '', memo: '', note: '', kind: prev?.kind ?? KINDS[0], cat: prev?.cat ?? BASE_CATS[0], pay: prev?.pay ?? '' });
+const newSeed = (date, prev) => ({ date, day: dayOf(date), amount: '', memo: '', note: '', kind: prev?.kind ?? KINDS[0], catGroup: prev?.catGroup ?? '', cat: prev?.cat ?? '', myCat: prev?.myCat ?? '', pay: prev?.pay ?? '' });
 
-function SheetRow({ index, entry, seed, person, payNames, onSave, onDelete, onNav, onError }) {
+// sharedList: 공동분류(한 달 예산의 묶음 > 항목) [{ id, group, name }], groupOf: 항목 이름 → 묶음 (예전 내역용)
+// onInsert: 이 줄 아래에 빈 줄 넣기 (번호 칸 아래 + 단추 · Ctrl+Enter), onDiscard: 끼워 넣은 빈 줄을 손대지 않고 벗어나면 없앤다
+// onRemove: 이 줄 지우기 (번호 칸의 × · Ctrl+Delete). 묻지 않고 지우고 몇 초 동안 되돌리기
+function SheetRow({ index, num, entry, seed, person, catOwner, payNames, catList, sharedList, groupOf, onSave, onNav, onError, onInsert, onInsertHover, insAbove, inserted, onDiscard, onRemove }) {
   const isNew = !entry;
-  const base = useMemo(() => (entry ? toDraft(entry) : seed), [entry, seed]);
+  const base = useMemo(() => (entry ? toDraft(entry, groupOf) : seed), [entry, seed, groupOf]);
   const [d, setD] = useState(base);
-  useEffect(() => { setD(base); }, [base]); // 저장 · 다시 불러오기 뒤에는 새 값으로
+  // 저장 · 다시 불러오기 뒤에는 새 값으로.
+  // 빈 줄은 여러 개라, 다른 빈 줄이 저장돼 seed(날짜 · 구분 · 항목 · 결제수단)가 바뀌어도
+  // 이미 적고 있던 빈 줄은 그대로 둔다 (손대지 않은 빈 줄 · 방금 저장한 빈 줄만 새 seed 로)
+  const prevBase = useRef(base);
+  const justSaved = useRef(false);
+  useEffect(() => {
+    const was = prevBase.current;
+    prevBase.current = base;
+    const reset = justSaved.current;
+    justSaved.current = false;
+    setD(x => (!isNew || reset || sameDraft(x, was) ? base : x));
+  }, [base, isNew]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [askDel, setAskDel] = useState(false);
   const dirty = !sameDraft(d, base);
   const set = (k, v) => { setD(x => ({ ...x, [k]: v })); setErr(''); };
 
   // 저장. quiet: 새 줄을 금액 없이 벗어날 때는 아무 말 없이 둔다
   const commit = async (quiet = false) => {
     if (busy || !dirty) return !busy;
+    // 0원도 저장할 수 있다. 금액 칸이 비어 있을 때만 '금액 없음'
+    const hasAmount = digits(d.amount) !== '';
     const amount = Number(digits(d.amount));
-    if (isNew && !amount && (quiet || (!d.memo.trim() && !d.note.trim()))) return true;
+    if (isNew && !hasAmount && (quiet || (!d.memo.trim() && !d.note.trim()))) return true;
     const say = m => { setErr(m); onError(m); return false; };
-    if (!amount) return say('금액을 넣어 주세요.');
-    if (!d.date) return say('날짜를 넣어 주세요.');
+    if (!hasAmount) return say('금액을 넣어 주세요.');
+    const [y, m] = d.date.split('-').map(Number);
+    const last = new Date(y, m, 0).getDate();
+    const day = Number(d.day);
+    if (!d.day) return say('날짜(일)를 넣어 주세요.');
+    if (day < 1 || day > last) return say(`${m}월은 1일부터 ${last}일까지예요.`);
+    const date = `${d.date.slice(0, 7)}-${pad(day)}`;
     setBusy(true);
     setErr('');
     try {
-      await onSave(entry?.id, { amount, memo: d.memo.trim(), note: d.note.trim(), date: d.date, kind: d.kind, cat: d.cat.trim() || '기타', pay: d.pay });
+      if (isNew) justSaved.current = true; // 저장한 빈 줄은 다음 seed 로 비운다
+      await onSave(entry?.id, { amount, memo: d.memo.trim(), note: d.note.trim(), date, kind: d.kind, catGroup: d.cat ? d.catGroup : '', cat: d.cat, myCat: d.myCat, pay: d.pay });
       return true;
     } catch (e) {
       return say(e?.message || '저장하지 못했어요.');
@@ -805,10 +1251,13 @@ function SheetRow({ index, entry, seed, person, payNames, onSave, onDelete, onNa
 
   const onKeyDown = e => {
     const col = e.target.dataset?.col;
-    if (e.key === 'Escape') { e.preventDefault(); setD(base); setErr(''); setAskDel(false); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (inserted && !dirty) { onDiscard(); return; } setD(base); setErr(''); return; }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && col && onInsert) { e.preventDefault(); onInsert(); return; }
+    if (e.key === 'Delete' && (e.ctrlKey || e.metaKey) && onRemove) { e.preventDefault(); onRemove(); return; }
     if (e.key === 'Enter' && col) {
       e.preventDefault();
-      commit().then(ok => { if (ok) onNav(isNew ? index : index + 1, isNew ? 'amount' : col); });
+      // 빈 줄에서 Enter: 저장하고 다음 빈 줄 금액 칸으로
+      commit().then(ok => { if (ok) onNav(index + 1, isNew ? 'amount' : col); });
       return;
     }
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && ARROW_COLS.includes(col)) {
@@ -819,30 +1268,57 @@ function SheetRow({ index, entry, seed, person, payNames, onSave, onDelete, onNa
   // 줄 밖으로 초점이 나가면 저장
   const onBlur = e => {
     if (e.currentTarget.contains(e.relatedTarget)) return;
-    setAskDel(false);
     if (dirty) commit(isNew);
+    else if (inserted) onDiscard();
   };
 
   const payList = uniq([...(d.pay && !payNames.includes(d.pay) ? [d.pay] : []), ...payNames]);
-  const cls = [isNew && 'is-new', dirty && 'is-dirty', err && 'is-err'].filter(Boolean).join(' ');
+  const catGroup = d.cat ? d.catGroup : ''; // 고른 공동분류의 묶음 (칸 왼쪽 작은 꼬리표)
+  const myCats = catsOfOwner(catList, catOwner); // 이 줄 주인(나 또는 같이 쓰는 사람)의 개인분류
+  const pickCat = k => { const v = splitCatKey(k); setD(x => ({ ...x, ...v })); setErr(''); };
+  const cls = [isNew && 'is-new', inserted && 'is-ins', dirty && 'is-dirty', err && 'is-err', insAbove && 'is-ins-line'].filter(Boolean).join(' ');
   return (
-    <tr data-row={index} className={cls || undefined} onKeyDown={onKeyDown} onBlur={onBlur} title={err || undefined} aria-busy={busy}>
-      <td className="lg-rn" aria-label={isNew ? '새 줄' : undefined}>{isNew ? '+' : index + 1}</td>
-      <td className="lg-sheet-by">{isNew ? null : person}</td>
-      <td><input className="lg-cell" type="date" data-col="date" aria-label="날짜" value={d.date} onChange={e => set('date', e.target.value)} /></td>
+    <tr data-row={index} data-owner={catOwner} className={cls || undefined} onKeyDown={onKeyDown} onBlur={onBlur} title={err || undefined} aria-busy={busy}>
+      <td className="lg-rn" aria-label={isNew ? '새 줄' : undefined}>
+        {isNew ? '+' : <span className="lg-rn-num">{num}</span>}
+        {/* 줄에 마우스를 올리면 번호 대신 빨간 × : 누르면 바로 지우고 아래에 '되돌리기' */}
+        {onRemove && (
+          <button type="button" className="lg-del-x" tabIndex={-1} aria-label={`${num}번 줄 지우기`} title="이 줄 지우기 (Ctrl+Delete)" onMouseDown={e => e.preventDefault()} onClick={onRemove}>×</button>
+        )}
+        {/* 줄 사이 + 단추: 번호 칸 아래 경계에 마우스를 올리면 보이고, 누르면 이 줄 아래에 빈 줄 */}
+        {onInsert && (
+          <button
+            type="button" className="lg-ins-btn" tabIndex={-1} aria-label={`${num}번 줄 아래에 줄 넣기`} title="아래에 줄 넣기 (Ctrl+Enter)"
+            onMouseDown={e => e.preventDefault()} onClick={onInsert}
+            onMouseEnter={() => onInsertHover(true)} onMouseLeave={() => onInsertHover(false)}
+          >+</button>
+        )}
+      </td>
+      <td className="lg-sheet-by">{person}</td>
+      <td>
+        <span className="lg-daycell">
+          <input
+            className="lg-cell" data-col="date" aria-label={`날짜 (${Number(d.date.slice(5, 7))}월 며칠)`} inputMode="numeric" autoComplete="off" maxLength={2}
+            placeholder={isNew ? '일' : ''} value={d.day} onChange={e => set('day', digits(e.target.value).slice(0, 2))}
+          />
+          <span aria-hidden="true">일</span>
+        </span>
+      </td>
       <td>
         <input
           className="lg-cell is-num" data-col="amount" aria-label="금액" inputMode="numeric" autoComplete="off" placeholder={isNew ? '금액' : ''} value={d.amount}
           onChange={e => { const v = digits(e.target.value); set('amount', v ? won(Number(v)) : ''); }}
         />
       </td>
-      <td><input className="lg-cell" data-col="memo" aria-label="내용" autoComplete="off" placeholder={isNew ? '내용' : ''} value={d.memo} onChange={e => set('memo', e.target.value)} /></td>
+      <td><input className="lg-cell" data-col="memo" aria-label="내역" autoComplete="off" placeholder={isNew ? '내역' : ''} value={d.memo} onChange={e => set('memo', e.target.value)} /></td>
       <td>
-        <select className="lg-cell" data-col="kind" aria-label="구분" value={d.kind} onChange={e => set('kind', e.target.value)} style={{ color: KIND_COLOR[d.kind] }}>
-          {KINDS.map(k => <option key={k} value={k}>{k}</option>)}
+        {/* 개인분류: 내 목록에서 고른다 (없음 가능. 다른 사람이 고른 값은 맨 위에 그대로) */}
+        <select className="lg-cell" data-col="myCat" aria-label="개인분류" value={d.myCat} onChange={e => set('myCat', e.target.value)}>
+          <option value="">없음</option>
+          {d.myCat && !myCats.includes(d.myCat) && <option value={d.myCat}>{d.myCat}</option>}
+          {myCats.map(n => <option key={n} value={n}>{n}</option>)}
         </select>
       </td>
-      <td><input className="lg-cell" data-col="cat" aria-label="항목" list="lg-cat-list" autoComplete="off" maxLength={30} value={d.cat} onChange={e => set('cat', e.target.value)} /></td>
       <td>
         <select className="lg-cell" data-col="pay" aria-label="결제수단" value={d.pay} onChange={e => set('pay', e.target.value)}>
           <option value="">없음</option>
@@ -850,57 +1326,116 @@ function SheetRow({ index, entry, seed, person, payNames, onSave, onDelete, onNa
         </select>
       </td>
       <td><input className="lg-cell" data-col="note" aria-label="비고" autoComplete="off" maxLength={500} value={d.note} onChange={e => set('note', e.target.value)} /></td>
-      <td className="lg-sheet-act">
-        {isNew ? (
-          <button type="button" className="lg-sheet-btn is-add" onClick={() => commit().then(ok => ok && onNav(index, 'amount'))} disabled={busy} aria-label="새 줄 추가" title="추가 (Enter)">↵</button>
-        ) : askDel ? (
-          <button type="button" className="lg-sheet-btn is-del" onClick={() => onDelete(entry.id)} aria-label="정말 지우기">지우기</button>
-        ) : (
-          <button type="button" className="lg-sheet-btn" onClick={() => setAskDel(true)} aria-label="이 줄 지우기" title="지우기">×</button>
-        )}
+      <td>
+        <select className="lg-cell" data-col="kind" aria-label="구분" value={d.kind} onChange={e => set('kind', e.target.value)} style={{ color: KIND_COLOR[d.kind] }}>
+          {KINDS.map(k => <option key={k} value={k}>{k}</option>)}
+        </select>
+      </td>
+      <td>
+        {/* 공동분류: 한 달 예산의 묶음별 항목에서 고른다 (예산에 없는 예전 값은 맨 위에 그대로). 칸에는 묶음 꼬리표 + 항목 */}
+        <div className="lg-catcell">
+          {catGroup && <span className="lg-cat-tag" title={catGroup}>{catGroup}</span>}
+          <select className="lg-cell" data-col="cat" aria-label={catGroup ? `공동분류 (${catGroup})` : '공동분류'} value={catKey(d.catGroup, d.cat)} onChange={e => pickCat(e.target.value)}>
+            <CatOptions cats={sharedList} value={catKey(d.catGroup, d.cat)} />
+          </select>
+        </div>
       </td>
     </tr>
   );
 }
 
-function LedgerSheet({ rows, seed, personOf, payNames, cats, onSave, onDelete, onError, emptyText, allTotal }) {
+const BLANK_ROWS = 2; // 표 맨 아래 빈 줄 수 (적어서 저장하면 그 아래 새 빈 줄이 생긴다)
+
+function LedgerSheet({ rows, seed, personOf, meId, payNamesOf, onManagePay, catList, sharedList, groupOf, onManageCat, onManageShared, onSave, onRemove, onError, emptyText }) {
   const total = rows.reduce((a, x) => a + x.amount, 0);
   const boxRef = useRef(null);
+  // 끼워 넣은 빈 줄 (한 번에 하나): after = 그 위 내역 번호, seed = 윗줄 날짜 · 구분
+  const [ins, setIns] = useState(null);
+  const [lineAt, setLineAt] = useState(null); // + 단추에 마우스를 올린 줄 (그 아래 경계에 파란 선)
+  // 마지막으로 만진 줄의 주인: 개인분류 톱니바퀴를 누르면 그 사람의 개인분류를 연다
+  const [focusOwner, setFocusOwner] = useState(null);
+  const trackOwner = e => { const o = e.target.closest?.('tr[data-owner]')?.dataset.owner; if (o) setFocusOwner(Number(o)); };
+  const insertBelow = x => setIns({ after: x.id, seed: newSeed(x.date, { kind: x.kind }), key: Date.now() });
+  const discardIns = useCallback(() => setIns(null), []);
+  const insIdx = ins ? rows.findIndex(x => x.id === ins.after) : -1;
+  useEffect(() => {
+    if (!ins) return;
+    const el = boxRef.current?.querySelector('tr.is-ins [data-col="amount"]');
+    el?.focus();
+  }, [ins]);
   const nav = (i, col) => {
-    const el = boxRef.current?.querySelector(`tr[data-row="${i}"] [data-col="${col}"]`);
+    // 맨 아래 빈 줄에서 Enter 면 다음 줄이 없으니 그 줄에 머문다
+    const at = j => boxRef.current?.querySelector(`tr[data-row="${j}"] [data-col="${col}"]`);
+    const el = at(i) || at(i - 1);
     if (el) { el.focus(); el.select?.(); }
   };
   return (
     <>
     <div className="lg-sheet-box" ref={boxRef}>
-      <datalist id="lg-cat-list">{cats.map(c => <option key={c} value={c} />)}</datalist>
       <table className="lg-sheet">
         <caption className="lg-sr">내역 표. 칸에 바로 적고, Enter 나 다른 줄로 옮기면 저장돼요. Esc 는 되돌리기</caption>
         <colgroup>
-          <col style={{ width: 40 }} /><col style={{ width: 74 }} /><col style={{ width: 132 }} /><col style={{ width: 112 }} /><col />
-          <col style={{ width: 86 }} /><col style={{ width: 108 }} /><col style={{ width: 118 }} /><col style={{ width: '17%' }} /><col style={{ width: 56 }} />
+          {/* 페이지 폭(약 1040px) 안에 가로 스크롤 없이: 고정 칸 합 688px + 비고 13% + 나머지는 내역.
+              순서: 번호 · 주체 · 날짜 · 금액 · 내역 · 개인분류 · 결제수단 · 비고 · 구분 · 공동분류(묶음 꼬리표가 있어 넓게) */}
+          <col style={{ width: 34 }} /><col style={{ width: 64 }} /><col style={{ width: 64 }} /><col style={{ width: 96 }} /><col />
+          <col style={{ width: 104 }} /><col style={{ width: 104 }} /><col style={{ width: '13%' }} /><col style={{ width: 72 }} /><col style={{ width: 150 }} />
         </colgroup>
         <thead>
           <tr>
             <th scope="col" className="lg-rn"><span className="lg-sr">번호</span></th>
-            <th scope="col">주체</th><th scope="col">날짜</th><th scope="col">금액</th><th scope="col">내용</th>
-            <th scope="col">구분</th><th scope="col">항목</th><th scope="col">결제수단</th><th scope="col">비고</th><th scope="col"><span className="lg-sr">지우기</span></th>
+            <th scope="col">주체</th><th scope="col">날짜</th><th scope="col">금액</th><th scope="col">내역</th>
+            <th scope="col">
+              <span className="lg-th-tool">개인분류
+                <button type="button" className="lg-gear" onClick={() => onManageCat(focusOwner ?? meId)} aria-label="개인분류 추가 · 수정 · 삭제" title="개인분류 관리" aria-haspopup="dialog"><Gear /></button>
+              </span>
+            </th>
+            <th scope="col">
+              <span className="lg-th-tool">결제수단
+                <button type="button" className="lg-gear" onClick={() => onManagePay(focusOwner ?? meId)} aria-label="결제수단 추가 · 수정 · 삭제" title="결제수단 관리" aria-haspopup="dialog"><Gear /></button>
+              </span>
+            </th>
+            <th scope="col">비고</th>
+            <th scope="col" className="is-top">구분</th>
+            <th scope="col" className="is-top">
+              <span className="lg-th-tool">공동분류
+                <button type="button" className="lg-gear" onClick={onManageShared} aria-label="공동분류 관리 (한 달 예산 열기)" title="공동분류는 한 달 예산의 묶음 · 항목이에요" aria-haspopup="dialog"><Gear /></button>
+              </span>
+            </th>
+
           </tr>
         </thead>
-        <tbody>
-          {rows.map((x, i) => (
-            <SheetRow key={x.id} index={i} entry={x} person={personOf(x.by)} payNames={payNames} onSave={onSave} onDelete={onDelete} onNav={nav} onError={onError} />
-          ))}
+        <tbody onFocus={trackOwner} onMouseDown={trackOwner}>
+          {rows.map((x, i) => {
+            // 끼워 넣은 줄 아래로는 줄 위치(data-row)가 하나씩 밀린다. 번호는 내역 번호 그대로
+            const at = insIdx >= 0 && i > insIdx ? i + 1 : i;
+            return (
+              <React.Fragment key={x.id}>
+                <SheetRow
+                  index={at} num={i + 1} entry={x} person={personOf(x.by)} catOwner={x.by} payNames={payNamesOf(x.by)} catList={catList} sharedList={sharedList} groupOf={groupOf} onSave={onSave} onNav={nav} onError={onError}
+                  onInsert={() => insertBelow(x)} onInsertHover={on => setLineAt(on ? x.id : null)} insAbove={lineAt === x.id} onRemove={() => onRemove(x)}
+                />
+                {i === insIdx && (
+                  <SheetRow
+                    key={`ins-${ins.key}`} index={i + 1} seed={ins.seed} person={personOf(meId)} catOwner={meId} payNames={payNamesOf(meId)} catList={catList} sharedList={sharedList} groupOf={groupOf}
+                    onSave={(id, item) => onSave(id, item, true).then(() => setIns(null))} onNav={nav} onError={onError} inserted onDiscard={discardIns}
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
           {emptyText && <tr><td className="lg-rn" /><td colSpan={9} className="lg-sheet-empty">{emptyText}</td></tr>}
-          <SheetRow key="new" index={rows.length} seed={seed} payNames={payNames} onSave={onSave} onDelete={() => {}} onNav={nav} onError={onError} />
+          {/* 빈 줄 2개(빗금): 여러 건을 이어서 적는다. 적어서 저장되면 위 내역으로 올라가고, 빈 줄은 늘 2개 */}
+          {Array.from({ length: BLANK_ROWS }, (_, k) => (
+            <SheetRow key={`new-${k}`} index={rows.length + (insIdx >= 0 ? 1 : 0) + k} seed={seed} person={personOf(meId)} catOwner={meId} payNames={payNamesOf(meId)} catList={catList} sharedList={sharedList} groupOf={groupOf} onSave={onSave} onNav={nav} onError={onError} />
+          ))}
         </tbody>
-        {/* 합계 줄: 스크롤해도 아래에 붙어 있다. 거른 경우 '고른 합계 / 그 달 전체' */}
+        {/* 합계 줄: 스크롤해도 아래에 붙어 있다. 보이는 줄(거른 경우 고른 줄)의 합계만 */}
         <tfoot>
           <tr>
             <td className="lg-rn" />
             <td colSpan={2}>합계 <small className="lg-muted" style={{ fontWeight: 600 }}>{rows.length}건</small></td>
             <td className="is-num">{won(total)}</td>
-            <td colSpan={6} className="lg-muted" style={{ fontWeight: 600 }}>{allTotal !== total ? `그 달 전체 ${won(allTotal)}` : ''}</td>
+            <td colSpan={6} />
           </tr>
         </tfoot>
       </table>
@@ -909,7 +1444,7 @@ function LedgerSheet({ rows, seed, personOf, payNames, cats, onSave, onDelete, o
   );
 }
 
-function LedgerBook({ me, onMe, onLogout, onBudget }) {
+function LedgerBook({ me, onMe, onLogout, onBudget, budgetKey }) {
   const [members, setMembers] = useState(me.members || []); // 같이 쓰는 사람들 [{id, name}]
   const nameOf = id => members.find(m => m.id === id)?.name ?? '–';
   // 사람 색: 고른 색, 없으면 가입 순서대로 기본 색
@@ -933,6 +1468,47 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
     toastTimer.current = setTimeout(() => setToast(''), 2200);
   };
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // 표에서 줄 지우기: 화면에서 바로 빼고 5초 동안 '되돌리기'. 그 뒤에 서버에서 지운다 (되돌리면 적은 사람 · 번호 그대로)
+  const pendingDel = useRef(new Map()); // id → { entry, timer }
+  const [undoDel, setUndoDel] = useState(null); // 되돌리기 알림에 보이는 내역
+  const commitDelete = id => {
+    const p = pendingDel.current.get(id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingDel.current.delete(id);
+    setUndoDel(u => (u && u.id === id ? null : u));
+    api.deleteEntry(id).catch(e => {
+      if (e?.code === 1008) return; // 이미 지워짐
+      if (e?.code === 1003) { onLogout(); return; }
+      setEntries(list => (list.some(x => x.id === id) || ymOf(p.entry.date) !== ym ? list : [...list, p.entry].sort(byDate))); // 못 지웠으면 다시 보이게
+      showToast('지우지 못했어요. 다시 해 주세요.', false);
+    });
+  };
+  const commitRef = useRef(commitDelete);
+  commitRef.current = commitDelete;
+  const removeRow = entry => {
+    [...pendingDel.current.keys()].forEach(id => commitDelete(id)); // 앞서 지운 것은 바로 확정
+    setEntries(list => list.filter(x => x.id !== entry.id));
+    const timer = setTimeout(() => commitRef.current(entry.id), 5000);
+    pendingDel.current.set(entry.id, { entry, timer });
+    setUndoDel(entry);
+  };
+  const undoRemove = () => {
+    const entry = undoDel;
+    const p = entry && pendingDel.current.get(entry.id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingDel.current.delete(entry.id);
+    setEntries(list => [...list.filter(x => x.id !== entry.id), entry].sort(byDate));
+    setUndoDel(null);
+  };
+  // 화면을 떠나면 기다리던 삭제는 바로 확정
+  useEffect(() => {
+    const pending = pendingDel.current;
+    const commit = commitRef;
+    return () => [...pending.keys()].forEach(id => commit.current(id));
+  }, []);
   const copyInvite = async () => {
     const ok = await copyText(inviteLink(me.inviteCode));
     showToast(ok ? '링크가 복사되었습니다.' : `복사하지 못했어요. 초대 코드: ${me.inviteCode}`, ok);
@@ -941,12 +1517,32 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
   const [entries, setEntries] = useState([]); // 고른 달 내역 (서버)
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [serverCats, setServerCats] = useState([]); // 가계부에서 지금까지 쓴 항목 (많이 쓴 순)
-  const [extraCats, setExtraCats] = useState([]);
-  const cats = uniq([...BASE_CATS, ...serverCats, ...extraCats]);
-  const [myPays, setMyPays] = useState(me.pays || []); // 내 결제수단 [{id, name}] (서버)
-  const addPay = async name => setMyPays(await api.addPay(name));
+  // 분류: 가계부마다 하나의 목록 [{id, name}] (서버, 내역 목록과 같이 온다)
+  const [catList, setCatList] = useState([]);
+  // 공동분류 = 한 달 예산의 묶음 > 항목. 예산 팝업을 닫을 때마다(budgetKey) 다시 불러온다
+  const [budgetItems, setBudgetItems] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    api.getBudget().then(r => { if (alive) setBudgetItems(r?.items || []); }).catch(() => { /* 못 불러오면 예전 목록 그대로 */ });
+    return () => { alive = false; };
+  }, [budgetKey]);
+  const sharedList = useMemo(() => budgetCats(budgetItems), [budgetItems]);
+  // 묶음이 안 적힌 예전 내역: 예산에서 그 이름이 한 묶음에만 있으면 그 묶음
+  const groupOf = useCallback(name => {
+    const gs = uniq(sharedList.filter(c => c.name === name).map(c => c.group));
+    return gs.length === 1 ? gs[0] : '';
+  }, [sharedList]);
+  const [catOpen, setCatOpen] = useState(null); // 개인분류 관리 팝업: { owner } | null (공동분류는 한 달 예산)
+  const closeCat = useCallback(() => setCatOpen(null), []);
+  const addCat = async (name, shared, owner) => setCatList(await api.addCat(name, shared, owner));
+  const renameCat = async (id, name) => setCatList(await api.updateCat(id, name));
+  const deleteCat = async id => setCatList(await api.deleteCat(id));
+  const [myPays, setMyPays] = useState(me.pays || []); // 같은 가계부 사람들의 결제수단 [{id, name, owner}] (서버)
+  const addPay = async (name, owner) => setMyPays(await api.addPay(name, owner));
+  const renamePay = async (id, name) => setMyPays(await api.updatePay(id, name));
   const deletePay = async id => setMyPays(await api.deletePay(id));
+  const [payDelOpen, setPayDelOpen] = useState(null); // 결제수단 관리 팝업: { owner } | null (표 머리 · 입력 창 톱니바퀴)
+  const closePayDel = useCallback(() => setPayDelOpen(null), []);
 
   // 로그인이 풀렸으면 로그인 화면으로, 아니면 그 자리에 문구
   const fail = useCallback((e, setMsg) => {
@@ -963,8 +1559,8 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
     api.listEntries(ym)
       .then(r => {
         if (!alive) return;
-        setEntries((r.entries || []).sort(byDate));
-        setServerCats(r.cats || []);
+        setEntries((r.entries || []).filter(x => !pendingDel.current.has(x.id)).sort(byDate)); // 지우는 중인 내역은 빼고
+        if (r.catList) setCatList(r.catList);
         if (r.myPays) setMyPays(r.myPays);
         if (r.members) setMembers(r.members);
       })
@@ -1019,9 +1615,9 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
     e?.preventDefault();
     if (saving) return;
     const amount = Number(digits(form.amount));
-    if (!amount) { setError('금액을 넣어 주세요.'); amountRef.current?.focus(); return; }
+    if (digits(form.amount) === '') { setError('금액을 넣어 주세요.'); amountRef.current?.focus(); return; }
     if (!form.date) { setError('날짜를 골라 주세요.'); return; }
-    const item = { amount, memo: form.memo.trim(), note: form.note.trim(), date: form.date, kind: form.kind, cat: form.cat, pay: form.pay === NO_PAY ? '' : form.pay };
+    const item = { amount, memo: form.memo.trim(), note: form.note.trim(), date: form.date, kind: form.kind, catGroup: form.cat ? form.catGroup || '' : '', cat: form.cat || '', myCat: form.myCat || '', pay: form.pay === NO_PAY ? '' : form.pay };
     setSaving(true);
     setError('');
     try {
@@ -1033,7 +1629,6 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
         const rest = list.filter(x => x.id !== row.id);
         return ymOf(row.date) === ym ? [...rest, row].sort(byDate) : rest;
       });
-      setServerCats(l => uniq([...l, row.cat]));
       setEditingId(null);
       setYm(ymOf(row.date)); // 다른 달 날짜로 넣었으면 그 달로 간다 (그 달은 서버에서 다시 받음)
       // 다음 입력: 날짜 · 구분 · 항목 · 결제수단은 그대로 두고 금액 · 내용만 비운다 (같은 날 여러 건을 빨리 넣게)
@@ -1047,10 +1642,13 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
   };
   const startEdit = x => {
     setEditingId(x.id);
-    setForm({ amount: won(x.amount), memo: x.memo, note: x.note || '', date: x.date, kind: x.kind, cat: x.cat, pay: x.pay || NO_PAY });
+    setForm({ amount: won(x.amount), memo: x.memo, note: x.note || '', date: x.date, kind: x.kind, catGroup: x.catGroup || (x.cat ? groupOf(x.cat) : ''), cat: x.cat || '', myCat: x.myCat || '', pay: x.pay || NO_PAY });
     setError('');
     if (mobile) openSheet(); else amountRef.current?.focus();
   };
+  // 입력 창의 개인분류: 고치는 내역의 주인(나 또는 같이 쓰는 사람) 목록, 새로 쓰면 내 목록
+  const formOwner = (editingId != null && entries.find(x => x.id === editingId)?.by) || me.id;
+  const formCats = catsOfOwner(catList, formOwner);
   const cancelEdit = () => { setEditingId(null); setForm(f => blank(f.date, f)); setError(''); };
   // 시트를 닫을 때 고치던 중이었으면 고치기도 그만둔다
   const dismissSheet = () => { closeSheet(); if (editingId) cancelEdit(); };
@@ -1075,7 +1673,7 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
     const date = ymOf(today()) === ym ? today() : `${ym}-01`;
     setSeed(s => (ymOf(s.date) === ym ? s : newSeed(date, s)));
   }, [ym]);
-  const saveSheet = async (id, item) => {
+  const saveSheet = async (id, item, inserted = false) => {
     let saved;
     try {
       saved = id ? await api.updateEntry(id, item) : await api.createEntry(item);
@@ -1089,23 +1687,15 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
       const rest = list.filter(x => x.id !== row.id);
       return ymOf(row.date) === ym ? [...rest, row].sort(byDate) : rest;
     });
-    setServerCats(l => uniq([...l, row.cat]));
-    if (!id) setSeed(newSeed(item.date, item)); // 다음 새 줄: 날짜 · 구분 · 항목 · 결제수단은 그대로
+    if (!id && !inserted) setSeed(newSeed(item.date, item)); // 다음 새 줄 (줄 사이에 끼워 넣은 줄은 맨 아래 새 줄 값을 바꾸지 않는다): 날짜 · 구분 · 항목 · 결제수단은 그대로
     // 표 입력은 그 자리에 머문다: 다른 달 날짜로 넣었으면 알려만 준다
     if (ymOf(row.date) !== ym) showToast(`${ymLabel(ymOf(row.date))}에 저장했어요.`);
   };
-  const deleteSheet = async id => {
-    try {
-      await api.deleteEntry(id);
-    } catch (e) {
-      if (e?.code === 1003) { onLogout(); return; }
-      if (e?.code !== 1008) { showToast(e?.message || '지우지 못했어요.', false); return; } // 1008: 이미 지워짐
-    }
-    setEntries(list => list.filter(x => x.id !== id));
-  };
 
-  // 결제수단 고르기: 없음 + 내 결제수단 (+ 고치는 내역에 적힌 다른 결제수단)
-  const payNames = myPays.map(x => x.name);
+
+  // 결제수단 고르기: 없음 + 그 내역 주인의 결제수단 (+ 고치는 내역에 적힌 다른 결제수단)
+  const payNames = paysOfOwner(myPays, formOwner);
+  const payNamesOf = owner => paysOfOwner(myPays, owner);
   const payOptions = [
     { value: NO_PAY, label: '없음' },
     ...(form.pay !== NO_PAY && !payNames.includes(form.pay) ? [{ value: form.pay, label: form.pay }] : []),
@@ -1115,45 +1705,43 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
   // 골라 보기
   // 주체: 처음엔 '나'만 (같이 쓰는 사람 id, 또는 ALL). 이름을 바꿔도 풀리지 않게 id 로 기억한다
   const [fWho, setFWho] = useState(me.id);
-  const [fKind, setFKind] = useState(ALL);
-  const [fCat, setFCat] = useState(ALL);
   const monthRows = useMemo(() => entries.filter(x => ymOf(x.date) === ym), [entries, ym]);
-  const shown = monthRows.filter(x =>
-    (fWho === ALL || x.by === fWho) &&
-    (fKind === ALL || x.kind === fKind) &&
-    (fCat === ALL || x.cat === fCat),
-  );
+  const shown = monthRows.filter(x => fWho === ALL || x.by === fWho);
   const sum = shown.reduce((s, x) => s + x.amount, 0);
-  const monthSum = monthRows.reduce((s, x) => s + x.amount, 0);
-  const filtered = shown.length !== monthRows.length;
   const [summaryOpen, setSummaryOpen] = useState(false);
   const closeSummary = useCallback(() => setSummaryOpen(false), []);
-  const resetFilters = () => { setFWho(ALL); setFKind(ALL); setFCat(ALL); };
-  const fCats = uniq(monthRows.map(x => x.cat));
+  const resetFilters = () => setFWho(ALL);
 
   return (
     <>
       <div className="lg-wrap">
+        {/* 머리: 제목 + 내 이름 동그라미(초대 · 설정 · 로그아웃). 그 아래 달 이동 + 자주 쓰는 요약 · 예산. PC · 휴대폰 같은 모양 */}
         <header className="lg-top">
           <h1>가계부</h1>
+          <AccountMenu name={nameOf(me.id) || me.name} color={colorOf(me.id)} onInvite={copyInvite} onProfile={() => setRenameOpen(true)} onLogout={onLogout} />
+        </header>
+        <div className="lg-top2">
           <div className="lg-month">
             <button type="button" className="lg-icon" aria-label="이전 달" onClick={() => setYm(v => shiftYm(v, -1))}><Chevron dir="left" /></button>
+            {/* < 2026년 12월 [요약] > : 그 달 전체 요약(거르기와 상관없이 그 달 내역 전부)은 달 이름 바로 옆 */}
             <span className="lg-month-mid">
               <strong aria-live="polite">{ymLabel(ym)}</strong>
-              {/* 그 달 전체 요약 (거르기와 상관없이 그 달 내역 전부) */}
-              <button type="button" className="lg-summary-btn" onClick={() => setSummaryOpen(true)} aria-haspopup="dialog" aria-label={`${ymLabel(ym)} 요약 보기`}>📊요약</button>
+              <button type="button" className="lg-summary-btn" onClick={() => setSummaryOpen(true)} aria-haspopup="dialog" aria-label={`${ymLabel(ym)} 지출 분석 보기`}><MenuIcon k="sum" size={15} />지출 분석</button>
             </span>
             <button type="button" className="lg-icon" aria-label="다음 달" onClick={() => setYm(v => shiftYm(v, 1))}><Chevron dir="right" /></button>
           </div>
-        </header>
-        <div className="lg-user">
-          <button type="button" className="lg-btn is-ghost lg-small" onClick={onBudget}><span aria-hidden="true">📋</span> 한 달 예산</button>
-          <button type="button" className="lg-btn is-ghost lg-small" onClick={copyInvite}><span aria-hidden="true">🔗</span> 초대 링크 복사</button>
-          <button type="button" className="lg-btn is-ghost lg-small" onClick={() => setRenameOpen(v => !v)} aria-expanded={renameOpen}><span aria-hidden="true">⚙️</span> 내 설정</button>
-          <button type="button" className="lg-btn is-ghost lg-small" onClick={onLogout}><span aria-hidden="true">👋</span> 로그아웃</button>
         </div>
         {renameOpen && <ProfilePanel me={me} myColor={colorOf(me.id)} onMe={v => { onMe(v); if (v.members) setMembers(v.members); }} onFail={e => fail(e, () => {})} onClose={closeProfile} />}
         <div className={`lg-toast${toast ? ' is-on' : ''}${toastOk ? ' is-ok' : ''}`} role="status" aria-live="polite">{toast}</div>
+        {/* 줄을 지운 뒤 5초 동안: 되돌리기 */}
+        <div className={`lg-undo${undoDel ? ' is-on' : ''}`} role="status" aria-live="polite">
+          {undoDel && (
+            <>
+              <span>{undoDel.memo || '내역'} {won(undoDel.amount)}원을 지웠어요</span>
+              <button type="button" onClick={undoRemove}>되돌리기</button>
+            </>
+          )}
+        </div>
 
         {localRows.length > 0 && (
           <div className="lg-banner" role="status">
@@ -1165,17 +1753,15 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
         <div className={`lg-grid${mobile ? '' : ' is-sheet'}`}>
           {/* 골라 보기 */}
           <section className="lg-side" aria-label={`${ymLabel(ym)} 내역`}>
-            <div className="lg-card lg-filters">
-              {shared && (
+            {/* 같이 쓰는 사람이 있을 때만: 주체로 골라 보기 */}
+            {shared && (
+              <div className="lg-card lg-filters">
                 <FilterRow
                   label="주체" options={members.map(m => m.name)} value={fWho === ALL ? ALL : nameOf(fWho)}
                   onPick={n => setFWho(n === ALL ? ALL : members.find(m => m.name === n)?.id ?? ALL)}
-                  colors={Object.fromEntries(members.map(m => [m.name, colorOf(m.id)]))}
                 />
-              )}
-              <FilterRow label="구분" options={KINDS} value={fKind} onPick={setFKind} />
-              {fCats.length > 0 && <FilterRow label="항목" options={fCats} value={fCat} onPick={setFCat} />}
-            </div>
+              </div>
+            )}
 
             <div className="lg-card">
               {loading ? (
@@ -1185,8 +1771,8 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
               ) : !mobile ? (
                 // 넓은 화면: 스프레드시트 (휴대폰은 아래 목록 + 입력 시트 그대로)
                 <LedgerSheet
-                  rows={shown} seed={seed} personOf={id => <Person id={id} />} payNames={payNames} cats={cats}
-                  onSave={saveSheet} onDelete={deleteSheet} onError={m => showToast(m, false)} allTotal={monthSum}
+                  rows={shown} seed={seed} personOf={id => <Person id={id} />} meId={me.id} payNamesOf={payNamesOf} onManagePay={owner => setPayDelOpen({ owner })} catList={catList} sharedList={sharedList} groupOf={groupOf} onManageCat={owner => setCatOpen({ owner })} onManageShared={onBudget}
+                  onSave={saveSheet} onRemove={removeRow} onError={m => showToast(m, false)}
                   emptyText={shown.length > 0 ? '' : monthRows.length === 0
                     ? `${ymLabel(ym)} 내역이 없어요. 아래 새 줄에 바로 적어 보세요.`
                     : <>고른 조건에 맞는 내역이 없어요. <button type="button" className="lg-link-btn" onClick={resetFilters}>거르기 풀기</button></>}
@@ -1207,9 +1793,10 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
                           <th scope="col">주체</th>
                           <th scope="col">날짜</th>
                           <th scope="col" className="lg-num">금액</th>
-                          <th scope="col">내용</th>
+                          <th scope="col">내역</th>
                           <th scope="col">구분</th>
-                          <th scope="col">항목</th>
+                          <th scope="col">공동분류</th>
+                          <th scope="col">개인분류</th>
                           <th scope="col">결제수단</th>
                         </tr>
                       </thead>
@@ -1220,7 +1807,7 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
                             <tr
                               key={x.id} className={x.id === editingId ? 'is-editing' : undefined} tabIndex={0}
                               onClick={() => startEdit(x)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startEdit(x); } }}
-                              aria-label={`${nameOf(x.by)} ${d.md} ${x.memo || '내용 없음'} ${won(x.amount)}원 고치기`}
+                              aria-label={`${nameOf(x.by)} ${d.md} ${x.memo || '내역 없음'} ${won(x.amount)}원 고치기`}
                             >
                               <td className="lg-by"><Person id={x.by} /></td>
                               <td className="lg-date">{d.md} <small>{d.dow}</small></td>
@@ -1228,6 +1815,7 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
                               <td className="lg-memo">{x.memo || <span className="lg-muted">–</span>}{x.note && <div className="lg-note-line">{x.note}</div>}</td>
                               <td>{x.kind}</td>
                               <td>{x.cat}</td>
+                              <td className={x.myCat ? undefined : 'lg-muted'}>{x.myCat || '–'}</td>
                               <td className={x.pay ? undefined : 'lg-muted'}>{x.pay || '–'}</td>
                             </tr>
                           );
@@ -1242,13 +1830,14 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
                         <li key={x.id}>
                           <button type="button" className={`lg-row${x.id === editingId ? ' is-editing' : ''}`} onClick={() => startEdit(x)}>
                             <div className="lg-row-main">
-                              <div className="lg-row-memo">{x.memo || '내용 없음'}</div>
+                              <div className="lg-row-memo">{x.memo || '내역 없음'}</div>
                               {x.note && <div className="lg-note-line">{x.note}</div>}
                               <div className="lg-row-meta">
                                 <Person id={x.by} />
                                 <span>{d.md} {d.dow}</span><span aria-hidden="true">·</span>
                                 <span>{x.kind}</span><span aria-hidden="true">·</span>
                                 <span>{x.cat}</span>
+                                {x.myCat && <><span aria-hidden="true">·</span><span>{x.myCat}</span></>}
                                 {x.pay && <><span aria-hidden="true">·</span><span>{x.pay}</span></>}
                               </div>
                             </div>
@@ -1262,38 +1851,21 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
               )}
             </div>
 
-            {/* 합계: 거른 경우 '고른 합계 / 그 달 전체' */}
+            {/* 합계: 보이는 내역(거른 경우 고른 내역)의 합계만 */}
             {mobile && <div className="lg-sum" aria-live="polite">
-              <strong aria-label={filtered ? `${won(sum)}원, 전체 ${won(monthSum)}원` : undefined}>
-                {won(sum)}원{filtered && <small className="lg-sum-all"> / {won(monthSum)}원</small>}
+              <strong>
+                {won(sum)}원
               </strong>
             </div>}
+            {catOpen && <CatManageModal shared={false} cats={catList} owner={catOpen.owner} members={members} meId={me.id} onAdd={addCat} onRename={renameCat} onDelete={deleteCat} onClose={closeCat} />}
+            {payDelOpen && <PayManageModal pays={myPays} owner={payDelOpen.owner} members={members} meId={me.id} onAdd={addPay} onRename={renamePay} onDelete={deletePay} onClose={closePayDel} />}
             {summaryOpen && (
-              <SummaryModal
-                title={`${ymLabel(ym)} 요약`}
-                rows={monthRows}
-                onClose={closeSummary}
-                groups={[
-                  { label: '주체', key: x => x.by, render: k => <span className="lg-person" style={{ background: colorOf(k) }}>{nameOf(k)}</span>, color: k => colorOf(k) },
-                  { label: '구분', key: x => x.kind, color: k => KIND_COLOR[k] },
-                  { label: '항목', key: x => x.cat, always: true },
-                ]}
-              />
+              <SummaryModal title={`${ymLabel(ym)} 지출 분석`} ym={ym} rows={monthRows} cats={sharedList} budgetItems={budgetItems} groupOf={groupOf} meId={me.id} onClose={closeSummary} />
             )}
           </section>
 
           {/* 빠른 입력 */}
           {mobile && sheetOpen && <button type="button" className="lg-backdrop" aria-label="입력 닫기" onClick={dismissSheet} />}
-          {/* 넓은 화면은 표에서 바로 적으니 입력 칸 대신 결제수단 관리만 (항목은 표의 항목 칸에 새 이름을 적으면 된다) */}
-          {!mobile && (
-            <details className="lg-card lg-manage lg-sheet-manage">
-              <summary>결제수단 추가 · 지우기</summary>
-              <div className="lg-manage-body">
-                <PaySet pays={myPays} value={seed.pay || NO_PAY} onChange={v => setSeed(s => ({ ...s, pay: v === NO_PAY ? '' : v }))} onAdd={addPay} onDelete={deletePay} />
-                <p className="lg-hint" style={{ margin: 0 }}>항목은 표의 항목 칸에 새 이름을 바로 적으면 추가돼요.</p>
-              </div>
-            </details>
-          )}
           {mobile && <form
             className={`lg-card lg-form${sheetOpen ? ' is-open' : ''}`} onSubmit={submit} aria-label={editingId ? '내역 고치기' : '내역 추가'}
             {...(mobile ? { role: 'dialog', 'aria-modal': true, 'aria-hidden': !sheetOpen } : {})}
@@ -1322,18 +1894,24 @@ function LedgerBook({ me, onMe, onLogout, onBudget }) {
                 icon="kind" label="구분" value={form.kind} text={form.kind} accent={KIND_COLOR[form.kind]}
                 options={KINDS.map(k => ({ value: k, label: k }))} onChange={v => set('kind', v)}
               />
-              <PickRow icon="cat" label="항목" value={form.cat} text={form.cat || '고르세요'} options={cats.map(c => ({ value: c, label: c }))} onChange={v => set('cat', v)} />
-              <PickRow icon="pay" label="결제수단" value={form.pay} text={form.pay === NO_PAY ? '없음' : form.pay} options={payOptions} onChange={v => set('pay', v)} />
-              <TextRow icon="memo" label="내용" value={form.memo} placeholder="스타벅스" onChange={v => set('memo', v)} />
+              <PickRow
+                icon="cat" label="공동분류" onManage={onBudget} value={catKey(form.catGroup, form.cat)}
+                text={form.cat ? (form.catGroup ? `${form.cat} · ${form.catGroup}` : form.cat) : '없음'}
+                options={[
+                  { value: '', label: '없음' },
+                  ...(form.cat && !sharedList.some(c => c.id === catKey(form.catGroup, form.cat)) ? [{ value: catKey(form.catGroup, form.cat), label: form.cat }] : []),
+                  ...sharedList.map(c => ({ value: c.id, label: c.name, group: c.group })),
+                ]}
+                onChange={k => setForm(f => ({ ...f, ...splitCatKey(k) }))}
+              />
+              <PickRow
+                icon="cat" label="개인분류" onManage={() => setCatOpen({ owner: formOwner })} value={form.myCat || ''} text={form.myCat || '없음'}
+                options={[{ value: '', label: '없음' }, ...uniq([...(form.myCat ? [form.myCat] : []), ...formCats]).map(c => ({ value: c, label: c }))]} onChange={v => set('myCat', v)}
+              />
+              <PickRow icon="pay" label="결제수단" onManage={() => setPayDelOpen({ owner: formOwner })} value={form.pay} text={form.pay === NO_PAY ? '없음' : form.pay} options={payOptions} onChange={v => set('pay', v)} />
+              <TextRow icon="memo" label="내역" value={form.memo} placeholder="스타벅스" onChange={v => set('memo', v)} />
               <TextRow icon="note" label="비고" value={form.note} placeholder="홍길동 결혼식" maxLength={500} onChange={v => set('note', v)} />
             </div>
-            <details className="lg-manage">
-              <summary>항목 · 결제수단 추가하기</summary>
-              <div className="lg-manage-body">
-                <CatAdd onAdd={v => { setExtraCats(l => uniq([...l, v])); set('cat', v); }} />
-                <PaySet pays={myPays} value={form.pay} onChange={v => set('pay', v)} onAdd={addPay} onDelete={deletePay} />
-              </div>
-            </details>
             <div className="lg-form-foot">
               <button type="submit" className="lg-btn" disabled={saving}>{saving ? '저장 중…' : editingId ? '고치기' : <><Plus />추가</>}</button>
             </div>
@@ -1441,13 +2019,26 @@ function BudgetSheet({ isNew, members, onDone, onLogout }) {
     }
   };
 
+  // 팝업: Esc · 닫기로 닫는다. 바깥을 눌러서는 닫지 않는다 (적던 예산이 날아가지 않게)
+  const popRef = useRef(null);
+  useEffect(() => {
+    const prev = document.activeElement;
+    popRef.current?.focus();
+    const onKey = e => { if (e.key === 'Escape') onDone(); };
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = overflow; prev?.focus?.(); };
+  }, [onDone]);
+
   const total = (groups || []).reduce((a, g) => a + g.items.reduce((b, it) => b + budgetNum(it.amount), 0), 0);
   return (
-    <div className="lg-wrap lg-bd-wrap">
-      <div className="lg-card lg-bd">
+    <>
+      <div className="lg-modal-back" aria-hidden="true" />
+      <div ref={popRef} tabIndex={-1} className="lg-card lg-bd lg-bd-pop" role="dialog" aria-modal="true" aria-labelledby="lg-bd-title">
         <header className="lg-bd-head">
           <div>
-            <h1>한 달 예산</h1>
+            <h2 id="lg-bd-title">한 달 예산</h2>
             <p>단위: 만 원{isNew ? ' · 나중에 고쳐도 돼요' : ''}</p>
           </div>
           <div className="lg-bd-total" aria-live="polite"><span>합계</span><strong>{won(total)}</strong></div>
@@ -1490,7 +2081,7 @@ function BudgetSheet({ isNew, members, onDone, onLogout }) {
           </div>
         </footer>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -1607,6 +2198,8 @@ export default function LedgerPage() {
   }, []);
   useEffect(check, [check]);
   const logout = useCallback(() => { api.logout(); setMe(null); setBudget(''); setStatus('out'); }, []);
+  const [budgetKey, setBudgetKey] = useState(0); // 예산 팝업을 닫으면 +1 → 가계부가 공동분류(예산 묶음 · 항목)를 다시 불러온다
+  const closeBudget = useCallback(() => { setBudget(''); setBudgetKey(k => k + 1); }, []);
 
   // 초대 링크: /ledger?invite=코드
   const [params, setParams] = useSearchParams();
@@ -1630,9 +2223,9 @@ export default function LedgerPage() {
           </div>
         </div>
       )}
-      {status === 'in' && me && (budget
-        ? <BudgetSheet isNew={budget === 'new'} members={me.members || NO_MEMBERS} onDone={() => setBudget('')} onLogout={logout} />
-        : <LedgerBook key={me.id} me={me} onMe={setMe} onLogout={logout} onBudget={() => setBudget('edit')} />)}
+      {status === 'in' && me && <LedgerBook key={me.id} me={me} onMe={setMe} onLogout={logout} onBudget={() => setBudget('edit')} budgetKey={budgetKey} />}
+      {/* 한 달 예산: 가계부 화면 위에 뜨는 팝업 */}
+      {status === 'in' && me && budget && <BudgetSheet isNew={budget === 'new'} members={me.members || NO_MEMBERS} onDone={closeBudget} onLogout={logout} />}
       {status !== 'in' && (
         <div className="lg-wrap">
           {status === 'out' && <AuthForm key={invite} invite={invite} onIn={(v, newBook) => { setMe(v); setStatus('in'); if (newBook) setBudget('new'); if (invite) clearInvite(); }} />}
@@ -1648,3 +2241,4 @@ export default function LedgerPage() {
     </div>
   );
 }
+

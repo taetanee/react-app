@@ -17,6 +17,8 @@ const INDEXES = [
 const MILESTONES = [1, 3, 5, 10, 20, 30]; // 년: 막대 하나씩
 const HORIZON = MILESTONES.at(-1); // 차트는 30년까지
 const DEFAULT_AMOUNT = 1000; // 만 원 (지금 한 번에 넣는다)
+// 투자 금액 슬라이더 칸 (만 원). 연금 계산처럼 끌어서 고른다. 작은 금액은 촘촘하게, 큰 금액은 듬성듬성
+const AMOUNT_STEPS = [100, 200, 300, 500, 700, 1000, 1500, 2000, 3000, 5000, 7000, 10000, 15000, 20000, 30000, 50000, 70000, 100000];
 const CUSTOM_RATE_RANGE = [-50, 100]; // 직접 입력으로 받는 연 수익률(%) 범위
 const HISTORY_YEARS = 30; // 예상에 쓰는 지난 기록 (해)
 
@@ -129,7 +131,6 @@ const CSS = `
 .mc2-label { font-size: 13.5px; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
 .mc2-row .mc2-hint { grid-column: 2; margin-top: -2px; }
 .mc2-label-top { align-self: start; padding-top: 13px; } /* 목록 첫 줄과 높이를 맞춘다 (휴대폰에서는 위에 붙음) */
-.mc2-amount { display: flex; max-width: 280px; align-items: center; gap: 8px; border: 1.5px solid var(--border); border-radius: 9px; background: var(--surface); padding: 0 12px; }
 /* 지수 고르기: 세로 목록 (한 줄 = 지수 이름 + 오른쪽에 연평균 수익률). 고른 줄은 연한 파랑 + 채운 동그라미 */
 .mc2-list { display: grid; max-width: 420px; border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .mc2-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px;
@@ -183,9 +184,10 @@ button.mc2-sel:focus-visible, .mc2-sel-more:focus-visible { outline: 2px solid v
 .mc2-rate input { all: unset; width: 3.4em; font-size: 16px; font-weight: 700; color: var(--text-primary);
   text-align: right; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .mc2-opt, .mc2-opt > i { transition: none; } }
-.mc2-amount:focus-within { border-color: var(--series-1); }
-.mc2-amount input { all: unset; flex: 1; min-width: 0; padding: 8px 0; font-size: 15px; font-weight: 700; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
-.mc2-amount span { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+/* 투자 금액: 연금 계산과 같은 슬라이더 + 오른쪽 금액 */
+.mc2-slide { display: grid; grid-template-columns: minmax(0, 1fr) 8.5em; align-items: center; gap: 12px; max-width: 420px; min-height: 44px; } /* 아래 지수 고르기와 같은 폭 */
+.mc2-slide input { width: 100%; height: 28px; margin: 0; accent-color: var(--series-1); cursor: pointer; }
+.mc2-slide output { font-size: 16px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-primary); }
 .mc2-hint { font-size: 12px; color: var(--text-muted); }
 .mc2-sk { background: var(--grid); border-radius: 12px; height: 84px; animation: mc2-pulse 1.4s ease-in-out infinite; }
 @keyframes mc2-pulse { 50% { opacity: .45; } }
@@ -195,7 +197,8 @@ button.mc2-sel:focus-visible, .mc2-sel-more:focus-visible { outline: 2px solid v
   .mc2-row .mc2-hint { grid-column: 1; }
   .mc2-label-top { padding-top: 0; }
   .mc2-list, .mc2-pick { max-width: none; }
-  .mc2-amount { max-width: none; }
+  .mc2-slide { max-width: none; grid-template-columns: minmax(0, 1fr) 7.2em; gap: 8px; }
+  .mc2-slide output { font-size: 14.5px; }
 }
 `;
 
@@ -292,10 +295,7 @@ export default function MarketCalculator({ onAsOf }) {
   };
   const caret = <span className={`mc2-caret${open ? ' is-open' : ''}`} aria-hidden="true" />;
 
-  const onAmount = (e) => {
-    const n = Number(e.target.value.replace(/[^0-9]/g, '').slice(0, 8)); // 만 원 단위, 최대 9,999억 원
-    setAmount(n);
-  };
+  const amountStep = Math.max(0, AMOUNT_STEPS.indexOf(amount));
 
   return (
     <>
@@ -304,9 +304,10 @@ export default function MarketCalculator({ onAsOf }) {
         <div className="mc2-form">
           <div className="mc2-row">
             <label className="mc2-label" htmlFor="mc2-amount">투자 금액</label>
-            <span className="mc2-amount">
-              <input id="mc2-amount" inputMode="numeric" autoComplete="off" value={amount ? amount.toLocaleString('ko-KR') : ''} onChange={onAmount} placeholder="0" />
-              <span>만 원</span>
+            <span className="mc2-slide">
+              <input id="mc2-amount" type="range" min={0} max={AMOUNT_STEPS.length - 1} step={1} value={amountStep}
+                aria-valuetext={wonText(amount * 1e4)} onChange={e => setAmount(AMOUNT_STEPS[Number(e.target.value)])} />
+              <output htmlFor="mc2-amount">{wonText(amount * 1e4)}</output>
             </span>
           </div>
           <div className="mc2-row">

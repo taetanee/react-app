@@ -15,8 +15,11 @@ export default function Router() {
         <BrowserRouter>
             <RouteMeta />
             <Routes>
+                {/* 인덱스는 시장 페이지로 */}
+                <Route path="/" element={<Navigate to="/market" replace />} />
+
                 {/* 서비스 소개 */}
-                <Route path="/" element={<IntroPage />} />
+                <Route path="/intro" element={<IntroPage />} />
 
                 {/* 고객 마이페이지 */}
                 <Route path="/mypage/login" element={<MyPageLogin />} />
@@ -36,6 +39,10 @@ export default function Router() {
                 <Route path="/market/marketcap" element={<MarketPage tab="marketcap" />} />
                 <Route path="/market/calculator" element={<MarketPage tab="calculator" />} />
                 <Route path="/market/etf" element={<MarketPage tab="etf" />} />
+                <Route path="/market/pension" element={<MarketPage tab="pension" />} />
+
+                {/* 연금 계산: 시장 페이지 탭으로 옮김 */}
+                <Route path="/pension" element={<Navigate to="/market/pension" replace />} />
 
                 {/* 가계부 (지금은 브라우저에만 저장) */}
                 <Route path="/ledger" element={<LedgerPage />} />

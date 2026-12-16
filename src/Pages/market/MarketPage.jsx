@@ -5,6 +5,7 @@ import MarketReturns from './MarketReturns';
 import MarketCap from './MarketCap';
 import MarketCalculator from './MarketCalculator';
 import MarketEtf from './MarketEtf';
+import PensionPage from '../pension/PensionPage';
 
 // 시장 페이지: 맨 위 흰 머리 막대의 메뉴로 '시장 심리' · '연도별 수익률' · '시가총액 순위' 를 오간다.
 // (탭 안의 작은 탭과 헷갈리지 않게 메뉴는 머리 막대 · 이모지 위 + 파랑 밑줄 탭으로, 작은 탭은 회색 바탕 세그먼트로 나눈다)
@@ -12,9 +13,10 @@ import MarketEtf from './MarketEtf';
 // 두 탭은 한 번 열리면 계속 붙어 있어서(숨기기만 함) 다시 눌러도 바로 보이고 데이터를 다시 받지 않는다.
 
 const TABS = [
-  { id: 'sentiment', emoji: '😱', label: '시장 심리', to: '/market', Content: MarketSentiment },
+  { id: 'sentiment', emoji: '🗽', label: '미국 증시 현황', to: '/market', Content: MarketSentiment },
   { id: 'returns', emoji: '📊', label: '지수별 과거 수익률', to: '/market/returns', Content: MarketReturns },
-  { id: 'calculator', emoji: '💰', label: '지수별 미래 수익 계산', to: '/market/calculator', Content: MarketCalculator },
+  { id: 'calculator', emoji: '🧮', label: '지수별 미래 수익 계산', to: '/market/calculator', Content: MarketCalculator },
+  { id: 'pension', emoji: '🧓', label: '연금 계산', to: '/market/pension', Content: PensionPage },
   { id: 'etf', emoji: '🧺', label: '인기 ETF', to: '/market/etf', Content: MarketEtf },
   { id: 'marketcap', emoji: '🏢', label: '회사 시가총액', to: '/market/marketcap', Content: MarketCap },
 ];
@@ -91,7 +93,7 @@ const CSS = `
   background-position: right 15px center, right 10px center; background-size: 5px 5px; background-repeat: no-repeat; }
 .mk-select select:hover { border-color: var(--text-muted); }
 .mk-select select:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
-/* 탭 안의 작은 탭 (시가총액: 전 세계 / 뉴욕 / 나스닥, 시장 심리: 차트 / 설명): 회색 바탕 위에서 고른 칸만 흰색 */
+/* 탭 안의 작은 탭 (시가총액: 전 세계 / 뉴욕 / 나스닥, 시장 심리: 현재 / 과거): 회색 바탕 위에서 고른 칸만 흰색 */
 .mk-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--grid); }
 .mk-seg button { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
   transition: background-color .2s ease, box-shadow .2s ease, color .2s ease; }
@@ -181,10 +183,11 @@ export default function MarketPage({ tab = 'sentiment' }) {
 }
 
 // 맨 위 메뉴: 한 줄. 화면이 좁아 메뉴가 가려져 있으면 그쪽에 < · > 버튼을 보여주고, 누르면 그쪽으로 민다.
-// 지금 탭이 가려져 있으면 보이게 옮긴다
+// 지금 탭은 메뉴 줄 가운데로 옮긴다 (끝에 붙어 < · > 버튼에 가리지 않게)
 function Nav({ tab }) {
   const ref = useRef(null);
   const [edge, setEdge] = useState({ prev: false, next: false });
+  const first = useRef(true);
   useEffect(() => {
     const el = ref.current;
     const check = () => setEdge(e => {
@@ -192,7 +195,13 @@ function Nav({ tab }) {
       const next = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
       return e.prev === prev && e.next === next ? e : { prev, next };
     });
-    el.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const cur = el.querySelector('[aria-current="page"]');
+    if (cur && el.scrollWidth > el.clientWidth) {
+      // scrollIntoView 는 페이지 세로 스크롤까지 건드리므로 메뉴 줄만 민다. 첫 자리는 바로, 그다음부터 부드럽게
+      const left = cur.offsetLeft - (el.clientWidth - cur.offsetWidth) / 2;
+      el.scrollTo({ left: Math.max(0, left), behavior: first.current ? 'instant' : 'smooth' });
+    }
+    first.current = false;
     check();
     el.addEventListener('scroll', check, { passive: true });
     window.addEventListener('resize', check);
