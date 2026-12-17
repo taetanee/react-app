@@ -16,6 +16,7 @@
     { "path": "/market/marketcap", "title": "전 세계 시가총액 순위 TOP 100 | PER · PBR · 배당", "description": "애플 · 엔비디아 · 삼성전자까지, 전 세계 · 뉴욕증권거래소 · 나스닥 · 코스피 시가총액 1~100위 기업의 PER · PBR · 배당수익률을 한눈에", "image": "https://mypad.kr/og/market-cap.png" },
     { "path": "/market/pension", "title": "연금 계산 | 개인 · 퇴직연금 · 국민연금 예상 월 수령액", "description": "출생 연도 · 연봉 · 개인연금 월 추가 납입액 · 기대 수익률로 55세 개인 · 퇴직연금과 65세 국민연금을 매달 얼마 받을지 계산해요" },
     { "path": "/market/etf", "title": "인기 ETF | S&P500 · 나스닥100 · 배당 · 커버드콜 · 파킹형", "description": "TIGER · KODEX 미국S&P500부터 VOO · QQQM · SCHD, 커버드콜 · CD금리 · 미국30년국채까지 인기 ETF의 상장 · 분류 · 총보수 · 분배율과 1 · 3 · 5 · 10년 등락을 한눈에" },
+    { "path": "/market/quotes", "title": "투자 명언 | 워런 버핏 · 피터 린치 · 존 템플턴", "description": "버핏 · 린치 · 템플턴 · 코스톨라니가 남긴 투자 명언과 함께 볼 만한 추천 유튜브 영상" },
     { "path": "/market-sentiment", "title": "미국 증시 현황 | 공포탐욕지수 · VIX · S&P 500 · 나스닥", "description": "CNN 공포탐욕지수, VIX, S&P 500 · 나스닥 고점 대비 하락률과 지난 급락을 한눈에", "image": "https://mypad.kr/og/market.png" }
   ]
 }

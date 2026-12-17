@@ -6,6 +6,7 @@ import MarketCap from './MarketCap';
 import MarketCalculator from './MarketCalculator';
 import MarketEtf from './MarketEtf';
 import PensionPage from '../pension/PensionPage';
+import MarketQuotes from './MarketQuotes';
 
 // 시장 페이지: 맨 위 흰 머리 막대의 메뉴로 '시장 심리' · '연도별 수익률' · '시가총액 순위' 를 오간다.
 // (탭 안의 작은 탭과 헷갈리지 않게 메뉴는 머리 막대 · 이모지 위 + 파랑 밑줄 탭으로, 작은 탭은 회색 바탕 세그먼트로 나눈다)
@@ -17,8 +18,9 @@ const TABS = [
   { id: 'returns', emoji: '📊', label: '지수별 과거 수익률', to: '/market/returns', Content: MarketReturns },
   { id: 'calculator', emoji: '🧮', label: '지수별 미래 수익 계산', to: '/market/calculator', Content: MarketCalculator },
   { id: 'pension', emoji: '🧓', label: '연금 계산', to: '/market/pension', Content: PensionPage },
-  { id: 'etf', emoji: '🧺', label: '인기 ETF', to: '/market/etf', Content: MarketEtf },
+  { id: 'etf', emoji: '⭐', label: '인기 ETF', to: '/market/etf', Content: MarketEtf },
   { id: 'marketcap', emoji: '🏢', label: '회사 시가총액', to: '/market/marketcap', Content: MarketCap },
+  { id: 'quotes', emoji: '📜', label: '투자 명언', to: '/market/quotes', Content: MarketQuotes },
 ];
 
 // 두 탭이 함께 쓰는 색 변수 · 바탕 · 글꼴
@@ -82,6 +84,10 @@ const CSS = `
   .mk-nav-wrap { width: 100%; }
   .mk-nav a { padding: 10px 10px 8px; font-size: 12px; }
   .mk-emoji { font-size: 18px; }
+}
+/* PC: 메뉴가 늘어 본문 폭(760px)에 다 안 들어가므로, 머리 막대만 더 넓게 쓰고 메뉴를 가운데에 둔다 (좁아지면 위처럼 < > 로) */
+@media (min-width: 800px) {
+  .mk-header-in { max-width: 1040px; justify-content: center; }
 }
 .mk-wrap { max-width: 760px; margin: 0 auto; padding: 14px 20px 56px; box-sizing: border-box; }
 /* 탭 안의 기간 고르기 (시장 심리 · 지수별 과거 수익률) */

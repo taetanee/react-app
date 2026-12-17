@@ -40,6 +40,7 @@ export default function Router() {
                 <Route path="/market/calculator" element={<MarketPage tab="calculator" />} />
                 <Route path="/market/etf" element={<MarketPage tab="etf" />} />
                 <Route path="/market/pension" element={<MarketPage tab="pension" />} />
+                <Route path="/market/quotes" element={<MarketPage tab="quotes" />} />
 
                 {/* 연금 계산: 시장 페이지 탭으로 옮김 */}
                 <Route path="/pension" element={<Navigate to="/market/pension" replace />} />
