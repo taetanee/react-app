@@ -1,55 +1,40 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNarrow, useWidth } from './LineChart';
-import { getMarketIntraday, getMarketReturns } from '../../api/market';
+import { getMarketIntraday } from '../../api/market';
 
-// 시장 심리 '현재' 탭 아래: S&P 500 · 나스닥 차트 하나. 오른쪽 위 '기간' 선택 상자로 고른다.
-// - 1일: 백엔드 GET /market/intraday 의 마지막 거래일 5분봉, 전일 종가 대비 %.
-//   정규장이 열려 있으면 지수, 닫혀 있으면 선물(ES=F · NQ=F)을 뉴욕 0시부터 그린다. 위에 지금 구간(session)을 적는다:
-//   프리마켓 · 정규장 · 애프터마켓 · 데이마켓 · 휴장
-//   선은 지금 자리에서 멈춘다.
-// - 3개월 ~ 30년: GET /market/returns 의 일봉 종가(최근 30년), 고른 기간 첫날 대비 %.
+// 시장 심리 '현재' 탭 아래: S&P 500 · 나스닥 1일 차트 하나.
+// 백엔드 GET /market/intraday 의 마지막 거래일 5분봉, 전일 종가 대비 %.
+// 정규장이 열려 있으면 지수, 닫혀 있으면 선물(ES=F · NQ=F)을 뉴욕 0시부터 그린다. 위에 지금 구간(session)을 적는다:
+// "현재 : 프리마켓 · 정규장 · 애프터마켓 · 데이마켓 · 장마감 · 주말 휴장 (한국시간 08:00 재개) · 휴장(공휴일)"
+// 선은 지금 자리에서 멈춘다. 지수 이름과 등락률은 선 끝점 오른쪽에 적는다(자리가 없으면 왼쪽).
 
 const HEIGHT = 200;
 const NARROW_HEIGHT = 130; // 휴대폰: 위 2x2 와 함께 한 화면에 들어오게
 const PAD = { top: 10, left: 46 };
+const LABEL_GAP = 15; // 끝점 라벨끼리 최소 세로 간격(px)
 const KST = 'Asia/Seoul';
 const INDEXES = [{ key: 'snp', name: 'S&P 500' }, { key: 'nasdaq', name: '나스닥' }];
-
-// id: 개월 수 (0 = 1일)
-const RANGES = [
-  { id: 0, label: '1일' }, { id: 3, label: '3개월' }, { id: 12, label: '1년' },
-  { id: 36, label: '3년' }, { id: 60, label: '5년' }, { id: 360, label: '30년' },
-];
 
 // 지수 색 (범주색: 파랑 · 주황). 빨강은 '오름' 뜻이라 지수 색으로 쓰지 않는다
 const CSS = `
 .ic-root { --ic-snp: #257de0; --ic-nasdaq: #f47230; margin-top: 12px; }
 @media (prefers-color-scheme: dark) { .ic-root { --ic-snp: #338ced; --ic-nasdaq: #e76624; } }
-.ic-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; }
-.ic-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.ic-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
-.ic-chip i { width: 14px; height: 3px; border-radius: 2px; }
-.ic-chip span { font-variant-numeric: tabular-nums; }
-.ic-root .mk-select { margin-left: auto; }
+.ic-end { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .ic-tip { position: absolute; top: 4px; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
   padding: 6px 9px; box-shadow: 0 4px 14px rgba(0,0,0,.12); font-size: 12px; white-space: nowrap; display: flex; flex-direction: column; gap: 3px; }
 .ic-tip > em { font-style: normal; font-size: 11.5px; color: var(--text-secondary); }
 .ic-tip div { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .ic-tip div i { width: 8px; height: 8px; border-radius: 50%; }
 .ic-tip div span { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
-.ic-note { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); margin: -4px 0 8px; }
+.ic-note { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); margin: 0 0 8px; }
 .ic-msg { height: var(--ic-h); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text-muted); }
-@media (max-width: 480px) {
-  .ic-legend { gap: 6px 12px; }
-  .ic-chip { font-size: 11.5px; }
-}
+@media (max-width: 480px) { .ic-end { font-size: 11px; } }
 `;
 
 const pct = v => (Math.abs(v) < 0.005 ? '0.00%' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`);
 const tickText = v => (v === 0 ? '0%' : `${v > 0 ? '+' : ''}${+v.toFixed(2)}%`);
 const dirColor = v => (v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--text-secondary)');
 const kstTime = sec => new Date(sec * 1000).toLocaleTimeString('ko-KR', { timeZone: KST, hour: '2-digit', minute: '2-digit', hour12: false });
-const dateText = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '.');
 
 function niceTicks(min, max, count = 5) {
   const span = max - min || 1;
@@ -81,35 +66,6 @@ function intradaySeries(data) {
     head: x => kstTime(open + x * 60),
     ticks: [],
   };
-}
-
-function sinceOf(asOf, months) {
-  const d = new Date(`${asOf}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() - months);
-  return d.toISOString().slice(0, 10);
-}
-
-// 3개월 ~ 30년: x = 날짜(ms), 값 = 기간 첫날 대비 %. x축 날짜는 2년 이하면 월(26.03), 더 길면 해(2024)
-function periodSeries(data, months) {
-  if (!data?.chart) return null;
-  const since = sinceOf(data.asOf, months);
-  const series = INDEXES.map(ix => {
-    const rows = (data.chart[ix.key] ?? []).filter(r => r[0] >= since);
-    if (rows.length < 2) return null;
-    const base = rows[0][1];
-    return { key: ix.key, name: ix.name, points: rows.map(([d, c]) => [Date.parse(`${d}T00:00:00Z`), (c / base - 1) * 100]) };
-  }).filter(Boolean);
-  if (!series.length) return null;
-  const xs = series[0].points.map(p => p[0]);
-  const long = months > 24;
-  const ticks = [];
-  for (let i = 1; i < xs.length; i++) {
-    const a = new Date(xs[i - 1]); const b = new Date(xs[i]);
-    if (long ? a.getUTCFullYear() !== b.getUTCFullYear() : a.getUTCMonth() !== b.getUTCMonth()) {
-      ticks.push({ x: xs[i], text: long ? String(b.getUTCFullYear()) : `${String(b.getUTCFullYear()).slice(2)}.${String(b.getUTCMonth() + 1).padStart(2, '0')}` });
-    }
-  }
-  return { series, xMin: xs[0], xMax: xs[xs.length - 1], head: dateText, ticks };
 }
 
 function Chart({ series, xMin = 0, xMax, head, ticks, height: HEIGHT }) {
@@ -147,6 +103,22 @@ function Chart({ series, xMin = 0, xMax, head, ticks, height: HEIGHT }) {
     setHover(xs[lo]);
   };
 
+  // 끝점 라벨: 점 오른쪽, 오른쪽 끝에 붙어 자리가 없으면 왼쪽. 겹치면 위아래로 벌린다
+  const labelW = 100;
+  const labels = series.map(s => {
+    const [lx, lv] = s.points[s.points.length - 1];
+    const px = x(lx);
+    const left = px + 8 + labelW > PAD.left + plotW + right;
+    return { key: s.key, name: s.name, v: lv, x: left ? px - 8 : px + 8, left, y: y(lv) };
+  }).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) {
+    const gap = labels[i].y - labels[i - 1].y;
+    if (gap < LABEL_GAP) { const d = (LABEL_GAP - gap) / 2; labels[i - 1].y -= d; labels[i].y += d; }
+  }
+  const lo = PAD.top + 6;
+  const hi = PAD.top + plotH - 6;
+  labels.forEach(l => { l.y = Math.min(hi, Math.max(lo, l.y)); });
+
   const h = hover != null && hover >= xMin && hover <= xMax ? hover : null;
   const tipX = h == null ? 0 : x(h);
   const flip = tipX > PAD.left + plotW * 0.55;
@@ -177,6 +149,12 @@ function Chart({ series, xMin = 0, xMax, head, ticks, height: HEIGHT }) {
               </g>
             );
           })}
+          {labels.map(l => (
+            <text key={l.key} className="ic-end" x={l.x} y={l.y} dy="0.32em" textAnchor={l.left ? 'end' : 'start'}>
+              <tspan fill={`var(--ic-${l.key})`}>{l.name}</tspan>
+              <tspan dx="5" fill={dirColor(l.v)}>{pct(l.v)}</tspan>
+            </text>
+          ))}
           {h != null && (
             <g>
               <line x1={tipX} x2={tipX} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--text-secondary)" strokeWidth="1" />
@@ -210,62 +188,31 @@ function Chart({ series, xMin = 0, xMax, head, ticks, height: HEIGHT }) {
 }
 
 export default function IntradayCard() {
-  const [range, setRange] = useState(0);
   const [today, setToday] = useState(null);
-  const [todayError, setTodayError] = useState(false);
-  const [history, setHistory] = useState(null);
-  const [historyError, setHistoryError] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  // 1일: 열린 장이 있으면 1분, 없으면 5분마다 다시 받는다 (탭이 안 보이는 동안은 받지 않고 다음 차례로 넘긴다)
+  // 열린 장이 있으면 1분, 없으면 5분마다 다시 받는다 (탭이 안 보이는 동안은 받지 않고 다음 차례로 넘긴다)
   useEffect(() => {
     let alive = true;
     let timer;
     const schedule = live => { if (alive) timer = setTimeout(tick, (live ? 1 : 5) * 60 * 1000); };
     const load = () => getMarketIntraday()
-      .then(d => { if (alive) { setToday(d); setTodayError(false); } return d.live; })
-      .catch(() => { if (alive) setTodayError(true); return false; })
+      .then(d => { if (alive) { setToday(d); setFailed(false); } return d.live; })
+      .catch(() => { if (alive) setFailed(true); return false; })
       .then(schedule);
     const tick = () => (document.hidden ? schedule(true) : load());
     load();
     return () => { alive = false; clearTimeout(timer); };
   }, []);
 
-  // 3개월 ~ 30년: 처음 고를 때 한 번 받는다
-  useEffect(() => {
-    if (range === 0 || history || historyError) return;
-    getMarketReturns().then(setHistory).catch(() => setHistoryError(true));
-  }, [range, history, historyError]);
-
   const height = useNarrow() ? NARROW_HEIGHT : HEIGHT;
-  const view = range === 0 ? intradaySeries(today) : periodSeries(history, range);
-  const failed = range === 0 ? todayError : historyError;
+  const view = intradaySeries(today);
 
   return (
     <section className="ms-card ic-root" aria-busy={!view && !failed} style={{ '--ic-h': `${height}px` }}>
       <style>{CSS}</style>
-      <div className="ic-head">
-        <div className="ic-legend">
-          {INDEXES.map(ix => {
-            const s = view?.series.find(v => v.key === ix.key);
-            const v = s ? s.points[s.points.length - 1][1] : null;
-            return (
-              <span key={ix.key} className="ic-chip">
-                <i style={{ background: `var(--ic-${ix.key})` }} />
-                {s?.name ?? ix.name}
-                {v != null && <span style={{ color: dirColor(v) }}>{pct(v)}</span>}
-              </span>
-            );
-          })}
-        </div>
-        <label className="mk-select">
-          기간
-          <select value={range} onChange={e => setRange(Number(e.target.value))}>
-            {RANGES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
-          </select>
-        </label>
-      </div>
-      {range === 0 && view && <p className="ic-note">{view.session}</p>}
-      {view ? <Chart key={range} {...view} height={height} />
+      {view && <p className="ic-note">현재 : {view.session}</p>}
+      {view ? <Chart {...view} height={height} />
         : failed ? <div className="ic-msg">데이터를 불러오지 못했어요</div>
           : <div className="ms-sk" style={{ height }} />}
     </section>

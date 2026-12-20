@@ -38,6 +38,7 @@ export default function Router() {
                 <Route path="/market/returns" element={<MarketPage tab="returns" />} />
                 <Route path="/market/marketcap" element={<MarketPage tab="marketcap" />} />
                 <Route path="/market/calculator" element={<MarketPage tab="calculator" />} />
+                <Route path="/market/backtest" element={<MarketPage tab="backtest" />} />
                 <Route path="/market/etf" element={<MarketPage tab="etf" />} />
                 <Route path="/market/pension" element={<MarketPage tab="pension" />} />
                 <Route path="/market/quotes" element={<MarketPage tab="quotes" />} />

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-// 투자 명언: 맨 위에 투자 명언 슬라이드 배너(5초마다 넘어감 · 화살표 · 점이나 진행 막대 · 휴대폰은 밀어서 넘김),
-// 그 아래에 추천 유튜브 영상 목록. 영상을 누르면 화면 위에 뜨는 플레이어(iframe)에서 바로 재생된다
-// (휠 클릭 · Ctrl+클릭은 그대로 유튜브 새 탭).
+// 투자 명언 (핀테크 미니멀): 가운데 좁은 한 줄에 흰 명언 카드(5초마다 넘어감 · 화살표 · 휴대폰은 밀어서 넘김),
+// 그 아래에 날마다 바뀌는 오늘의 추천 영상 한 편, 그 아래에 추천 유튜브 영상 목록. 영상을 누르면 화면 위에 뜨는 플레이어(iframe)에서 바로 재생된다
+// (휠 클릭 · Ctrl+클릭은 그대로 유튜브 새 탭). 휴대폰 · 태블릿은 플레이어 대신 유튜브 앱으로 바로 연다 (앱이 없으면 유튜브 웹).
 // 영상은 #해시태그를 눌러 거를 수 있다 (같은 태그를 다시 누르면 전체).
 // 슬라이드는 마우스를 올리거나 키보드로 들어오면 멈추고, '동작 줄이기' 설정이면 저절로 넘어가지 않는다.
 
@@ -69,10 +69,12 @@ const BY_PERSON = [
   ['롭 아노트', ['투자에서 편안한 선택이 돈이 되는 경우는 드물다.']],
   ['모니시 파브라이', ['앞면이 나오면 내가 이기고, 뒷면이 나와도 크게 잃지 않는다.']],
   ['빌 게이츠', ['태어날 때 가난하게 태어난 것은 당신의 잘못이 아니지만, 죽을 때 가난하게 죽는 것은 당신의 잘못이다.']],
+  ['작자 미상', [
+    '돈은 몸 바깥에 있는 욕망 중에 가장 강하다.',
+    '최고점에서 팔려고 하는 것이 탐욕인 것처럼, 최저점에서 사려고 하는 것도 탐욕이다.',
+  ]],
 ];
 const QUOTES = BY_PERSON.flatMap(([by, list]) => list.map(q => ({ q, by })));
-// 명언이 이보다 많으면 점 대신 가는 진행 막대로 위치를 보여준다
-const MAX_DOTS = 10;
 
 // 추천 유튜브 영상: id 는 유튜브 주소의 v= 뒤 값 (https://www.youtube.com/watch?v=<id>, https://youtu.be/<id>).
 // 썸네일은 id 로 유튜브에서 바로 가져오므로 id · 제목 · 채널만 적으면 된다.
@@ -312,6 +314,50 @@ const VIDEOS = [
     tags: ['장기투자'] },
   { id: 'rt-RI-uQeGg', sec: 2010, title: '지금은 어떤 투자를 해야 하는가', channel: '슈카월드',
     tags: ['포트폴리오'] },
+  { id: 'esU1y0NRVV0', sec: 1046, title: '아무리 큰 손실이 나도 결국 부자가 되는 사람들의 복리 설계법 [고독한 나무]', channel: '고독한나무',
+    tags: ['장기투자'] },
+  { id: 'Wj3yM7bXBFQ', sec: 1732, title: '1억 모아서 이렇게 하세요, 돈이 스스로 늘어납니다 [이상건 센터장 3부]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['포트폴리오', '장기투자'] },
+  { id: 'DN7BS-1QzLE', sec: 3792, title: '14년 투자하고 깨달았다 속편하게 투자하고 배당만 월1000만 원 받는 방법 / 김채성 리치노마드 대표 (풀버전)', channel: '와이스트릿 - 지식과 자산의 복리효과',
+    tags: ['배당', '장기투자'] },
+  { id: 'Fwu6qZiZjIo', sec: 4168, title: '"월 300 이상 평생 나와요" 단 3가지 ETF로 노후준비 끝냈습니다 [주식 투자자 포메뽀꼬 풀버전]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['포트폴리오', '은퇴'] },
+  { id: '2uV73orVZ6E', sec: 4670, title: '"대공황에도 버틴 사람이 이겼어요" 현금 있으면 S&P500 이렇게 사세요 [이상건 센터장 풀버전]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '장기투자'] },
+  { id: 'WbeL7_zVz3w', sec: 4499, title: 'S&P500 나스닥100 이렇게 사세요, 돈 걱정 평생 안해도 돼요 [리치노마드 김채성 대표 풀버전]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '장기투자'] },
+  { id: 'xhimYTDhrsI', sec: 4986, title: "현금 있으면 S&P500 '이렇게' 사세요, 돈 걱정 평생 안해도 됩니다 [김현준 대표 풀버전]", channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '장기투자'] },
+  { id: 'D0fUYEV4y70', sec: 4470, title: '"현금 있다면 S&P500 이렇게 사세요" 돈 걱정 평생 안 해도 돼요 [한정수 작가 풀버전]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '장기투자'] },
+  { id: 'hGPT22I9sTc', sec: 1321, title: 'S&P500 사용설명서 | 세계최강의 미국 기업 500개를 하나의 ETF에 모았다 | 수익률·매수방법·계좌별 활용법', channel: '박곰희TV',
+    tags: ['지수'] },
+  { id: 'JHiseve7OL8', sec: 4714, title: '현금 있으면 S&P500 이렇게 사세요, 죽을 때까지 돈 걱정 없습니다 [김경록 고문 풀버전]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '장기투자'] },
+  { id: 'VfbHDWcmji8', sec: 3278, title: '미국 ETF를 할까? 국내상장 ETF를 할까? | ETF비교', channel: '박곰희TV',
+    tags: ['지수', '포트폴리오'] },
+  { id: 'nJ_QAUS_Fvc', sec: 2908, title: 'ETF 보수 낮은 거 골라드려요~!ㅣ지수ETF 총정리 | ETF 보수비교 | ver.2026', channel: '박곰희TV',
+    tags: ['지수', '절약'] },
+  { id: 'KNAhCbDJDRU', sec: 1208, title: '"이 3가지만 기억하세요" ETF로 평생 놀고 먹는 방법 (포메뽀꼬 작가 1부)', channel: '머니인사이드',
+    tags: ['지수', '은퇴'] },
+  { id: 'Cx2KhmXJI7k', sec: 2014, title: '미국주식 너무 올랐다고요? 10년 전에도 고점이었습니다 | 포메뽀꼬 김지훈 작가 [얘기좀합시다]', channel: '머니인더트랩',
+    tags: ['지수', '장기투자'] },
+  { id: 'G4NeE6s3yEM', sec: 3270, title: 'S&P500 나스닥100 이렇게 사세요, 은퇴할 때 돈 걱정 안 할 겁니다 [최영민 교수 풀버전]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '은퇴'] },
+  { id: 'KdQymHRVdB0', sec: 1064, title: '"현금 있다면 S&P500 이렇게 사세요" 돈 걱정 평생 안 해도 돼요 [한정수 작가 3부]', channel: '부읽남TV_내집마련부터건물주까지',
+    tags: ['지수', '장기투자'] },
+  { id: 'Tv3eKlctpRk', sec: 797, title: '"집 팔고 QQQ 투자해도 될까요?" 15억 지수투자자의 구독자 주식 고민 해결 [싱파상담소]', channel: '싱글파이어',
+    tags: ['지수', '포트폴리오'] },
+  { id: 'fqgwde8iSXs', sec: 3746, title: '주식 폭락할 때 팔아야 할까, 더 사야 할까? 30개 계좌를 굴려보고 깨달은 투자 원칙 | 포메뽀꼬 김지훈 작가 [얘기좀합시다]', channel: '머니인더트랩',
+    tags: ['장기투자'] },
+  { id: '7vL2RKVUAhk', sec: 1789, title: '미국 ETF로 자산을 불린 투자자의 실제 포트폴리오, 지금 가장 많이 담은 종목은? | 포메뽀꼬 김지훈 작가 [얘기좀합시다]', channel: '머니인더트랩',
+    tags: ['포트폴리오'] },
+  { id: 'zPEpoBIbejk', sec: 2280, title: 'S&P500 이만큼만 사두세요 평생 놀고 먹을 수 있습니다 (포메뽀꼬 / 풀버전)', channel: '신사임당',
+    tags: ['지수', '은퇴'] },
+  { id: 'LdXeJPxtgI8', sec: 2576, title: '"월 500 이상씩 나와요" ETF 3개로 노후 준비 끝내는 법 (포메뽀꼬 작가 풀버전)', channel: '머니인사이드',
+    tags: ['포트폴리오', '은퇴'] },
+  { id: '6saO34ysEys', sec: 2319, title: '1억 \'여기\' 묻어두세요. 죽을 때까지 돈 걱정 없습니다 (포메뽀꼬 / 풀버전)', channel: '신사임당',
+    tags: ['지수', '장기투자'] },
 ];
 // 보여 주는 순서: 쇼츠 먼저, 그다음 채널(유튜버) 이름 가나다순. 같은 채널 안에서는 위 목록에 넣은 순서를 지킨다.
 // (위 목록은 넣은 순서대로 두고, 여기서만 정렬한다)
@@ -323,57 +369,66 @@ const fmtDur = sec => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 };
 const videoUrl = v => (v.shorts ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`);
+// 오늘의 추천 영상: 쇼츠를 뺀 영상 중 오늘 날짜(내 컴퓨터 기준)로 하나를 고른다. 하루 동안은 누구에게나 같은 영상,
+// 날짜가 바뀌면 다른 영상. 날짜 번호에 큰 수를 곱해 섞어서, 목록 순서(채널)대로 이어 나오지 않게 한다
+function pickToday(date = new Date()) {
+  const pool = VIDEOS.filter(v => !v.shorts);
+  if (!pool.length) return null;
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
+  return pool[(Math.imul(day, 2654435761) >>> 0) % pool.length];
+}
 
 const AUTO_MS = 5000;
 
 const CSS = `
-.qt-h { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 10px; }
-.qt-h h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
+/* 핀테크 미니멀: 가운데 좁은 한 줄(720px), 흰 카드(명언 · 오늘의 추천 영상 · 추천 영상) */
+.qt-wrap { max-width: 720px; margin: 0 auto; }
+.qt-h { display: flex; justify-content: space-between; align-items: baseline; margin: 36px 4px 12px; }
+.qt-h h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+.qt-h span { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
-.qt-banner { position: relative; border-radius: 20px; overflow: hidden; background: #0f2a4a; color: #fff; touch-action: pan-y; }
+.qt-banner { position: relative; border-radius: 24px; background: var(--surface); touch-action: pan-y; overflow: hidden; }
 .qt-track { display: flex; }
 .qt-track.is-anim { transition: transform .45s ease; }
-.qt-slide { flex: 0 0 100%; box-sizing: border-box; min-height: 210px; padding: 28px 28px 76px;
-  display: flex; flex-direction: column; justify-content: center; gap: 12px; }
-.qt-slide blockquote { margin: 0; font-size: 20px; line-height: 1.55; font-weight: 700; letter-spacing: -0.3px; word-break: keep-all; }
-.qt-slide figcaption { font-size: 13.5px; color: #c9d6e8; }
-.qt-ctrl { position: absolute; left: 28px; right: 16px; bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
-.qt-count { font-size: 12.5px; color: #c9d6e8; font-variant-numeric: tabular-nums; }
-.qt-arrows { display: flex; gap: 6px; }
-.qt-arrows button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff;
+.qt-slide { flex: 0 0 100%; box-sizing: border-box; min-height: 250px; padding: 64px 28px 88px; display: flex; flex-direction: column; justify-content: center; }
+.qt-slide blockquote { margin: 0; font-size: 24px; line-height: 1.5; font-weight: 800; letter-spacing: -0.5px; word-break: keep-all; }
+.qt-top { position: absolute; left: 28px; right: 28px; top: 26px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.qt-count { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.qt-ctrl { position: absolute; left: 28px; right: 22px; bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qt-by { font-size: 15px; color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qt-arrows { display: flex; gap: 8px; flex: none; }
+.qt-arrows button { width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--grid); color: var(--text-primary);
   cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.qt-arrows button:hover { background: rgba(255,255,255,.24); }
-.qt-arrows button:focus-visible, .qt-dots button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
-.qt-dots { display: flex; justify-content: center; margin: 6px 0 18px; }
-.qt-dots button { width: 22px; height: 24px; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.qt-dots span { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--border); transition: width .2s ease, background-color .2s ease; }
-.qt-dots button[aria-current="true"] span { width: 18px; background: var(--text-primary); }
-.qt-progress { height: 3px; margin: 10px 4px 18px; border-radius: 2px; background: var(--border); overflow: hidden; }
-.qt-progress span { display: block; height: 100%; border-radius: 2px; background: var(--text-primary); transition: width .3s ease; }
+.qt-arrows button:hover { background: var(--border); }
+.qt-arrows button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
 
-.qt-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; }
+.qt-card { background: var(--surface); border-radius: 24px; padding: 6px 20px; }
+.qt-row { display: flex; gap: 16px; align-items: center; padding: 14px 0; color: inherit; text-decoration: none; border-radius: 12px; }
+.qt-row:hover .qt-title { text-decoration: underline; text-underline-offset: 3px; }
+.qt-row:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.qt-list { list-style: none; margin: 0; padding: 0; }
 .qt-list li + li { border-top: 1px solid var(--grid); }
-.qt-item { display: flex; gap: 14px; align-items: center; padding: 12px 14px; color: inherit; text-decoration: none; }
-.qt-item:hover { background: var(--grid); }
-.qt-item:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
-.qt-thumb { position: relative; flex: 0 0 136px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: var(--grid); }
+.qt-thumb { position: relative; flex: 0 0 136px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--grid); }
+.qt-thumb.is-big { flex-basis: 200px; border-radius: 14px; }
 .qt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.qt-play { position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; }
-.qt-dur { position: absolute; right: 4px; bottom: 4px; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,.8); color: #fff;
-  font-size: 11px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.qt-dur { position: absolute; right: 5px; bottom: 5px; padding: 1px 5px; border-radius: 5px; background: rgba(0,0,0,.78); color: #fff;
+  font-size: 11px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .qt-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.qt-title { font-size: 15px; font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.qt-sub { font-size: 12.5px; color: var(--text-secondary); }
-.qt-list li { padding-bottom: 12px; }
-.qt-item { padding-bottom: 8px; }
-.qt-alltags { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 14px; }
-.qt-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 0 164px; }
-.qt-tags button, .qt-alltags button { border: 0; padding: 4px 9px; border-radius: 99px; background: var(--grid); color: var(--text-secondary);
-  font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.qt-tags button:hover, .qt-alltags button:hover { color: var(--text-primary); }
-.qt-tags button[aria-pressed="true"], .qt-alltags button[aria-pressed="true"] { background: var(--series-1); color: #fff; }
-.qt-tags button:focus-visible, .qt-alltags button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
-.qt-alltags button { padding: 6px 12px; font-size: 13px; }
+.qt-title { font-size: 16px; font-weight: 700; line-height: 1.45; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.qt-today .qt-title { font-size: 17px; }
+.qt-sub { font-size: 13.5px; color: var(--text-muted); }
+.qt-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.qt-tags button { border: 0; padding: 0; background: none; color: var(--series-1); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.qt-tags button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.qt-tags button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; border-radius: 4px; }
+.qt-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 4px 14px; scrollbar-width: none; }
+.qt-chips::-webkit-scrollbar { display: none; }
+.qt-chips button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text-secondary);
+  font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.qt-chips button:hover { color: var(--text-primary); }
+.qt-chips button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface); }
+.qt-chips button:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.qt-empty { padding: 28px 16px; text-align: center; font-size: 14px; color: var(--text-secondary); }
 .qt-player { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
   padding: 16px; box-sizing: border-box; background: rgba(0,0,0,.78); }
 .qt-player-box { width: min(960px, 100%); display: flex; flex-direction: column; gap: 10px; }
@@ -390,19 +445,20 @@ const CSS = `
 .qt-player-close:focus-visible, .qt-player-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .qt-player-link { align-self: flex-end; font-size: 13px; color: #d7dbe2; text-decoration: none; padding: 4px 2px; }
 .qt-player-link:hover { color: #fff; }
-.qt-empty { padding: 28px 16px; text-align: center; font-size: 14px; color: var(--text-secondary); background: var(--surface);
-  border: 1.5px dashed var(--border); border-radius: 16px; }
 
 @media (max-width: 560px) {
-  .qt-slide { min-height: 200px; padding: 24px 22px 72px; }
-  .qt-slide blockquote { font-size: 18px; }
-  .qt-ctrl { left: 22px; right: 12px; }
-  .qt-thumb { flex-basis: 120px; }
-  .qt-tags { padding-left: 148px; }
-  .qt-title { font-size: 14.5px; }
+  .qt-slide { min-height: 230px; padding: 60px 22px 84px; }
+  .qt-slide blockquote { font-size: 20px; }
+  .qt-top { left: 22px; right: 22px; top: 22px; }
+  .qt-ctrl { left: 22px; right: 16px; bottom: 18px; }
+  .qt-card { padding: 4px 16px; }
+  .qt-thumb { flex-basis: 112px; }
+  .qt-today .qt-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .qt-thumb.is-big { flex-basis: auto; }
+  .qt-title { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .qt-track.is-anim, .qt-dots span, .qt-progress span { transition: none; }
+  .qt-track.is-anim { transition: none; }
 }
 `;
 
@@ -449,52 +505,42 @@ function QuoteBanner() {
   };
 
   return (
-    <>
-      <section
-        ref={ref}
-        className="qt-banner"
-        aria-roledescription="carousel"
-        aria-label="투자 명언"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
-        onBlur={() => setPaused(false)}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        <div className={`qt-track${reduced ? '' : ' is-anim'}`} style={{ transform: `translateX(-${i * 100}%)` }} aria-live={paused ? 'polite' : 'off'}>
-          {QUOTES.map((x, k) => (
-            <figure key={k} className="qt-slide" style={{ margin: 0 }} aria-roledescription="slide"
-              aria-label={`${k + 1} / ${n}`} aria-hidden={k !== i}>
-              <blockquote>“{x.q}”</blockquote>
-              <figcaption>{x.by}</figcaption>
-            </figure>
-          ))}
-        </div>
-        <div className="qt-ctrl">
-          <span className="qt-count">{i + 1} / {n}</span>
-          <span className="qt-arrows">
-            <button type="button" aria-label="이전 명언" onClick={() => go(i - 1)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
-            </button>
-            <button type="button" aria-label="다음 명언" onClick={() => go(i + 1)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </button>
-          </span>
-        </div>
-      </section>
-      {n <= MAX_DOTS ? (
-        <div className="qt-dots">
-          {QUOTES.map((_, k) => (
-            <button key={k} type="button" aria-label={`${k + 1}번째 명언`} aria-current={k === i ? 'true' : undefined} onClick={() => go(k)}>
-              <span />
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="qt-progress" aria-hidden="true"><span style={{ width: `${((i + 1) / n) * 100}%` }} /></div>
-      )}
-    </>
+    <section
+      ref={ref}
+      className="qt-banner"
+      aria-roledescription="carousel"
+      aria-label="투자 명언"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      <div className={`qt-track${reduced ? '' : ' is-anim'}`} style={{ transform: `translateX(-${i * 100}%)` }} aria-live={paused ? 'polite' : 'off'}>
+        {QUOTES.map((x, k) => (
+          <figure key={k} className="qt-slide" style={{ margin: 0 }} aria-roledescription="slide"
+            aria-label={`${k + 1} / ${n} · ${x.by}`} aria-hidden={k !== i}>
+            <blockquote>{x.q}</blockquote>
+          </figure>
+        ))}
+      </div>
+      <div className="qt-top" aria-hidden="true">
+        <span />
+        <span className="qt-count">{i + 1} / {n}</span>
+      </div>
+      <div className="qt-ctrl">
+        <span className="qt-by">{QUOTES[i].by}</span>
+        <span className="qt-arrows">
+          <button type="button" aria-label="이전 명언" onClick={() => go(i - 1)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <button type="button" aria-label="다음 명언" onClick={() => go(i + 1)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </span>
+      </div>
+    </section>
   );
 }
 
@@ -544,65 +590,103 @@ function VideoPlayer({ video, onClose }) {
   );
 }
 
-function VideoSection() {
-  const [tag, setTag] = useState(null); // 고른 해시태그 (없으면 전체)
-  const [playing, setPlaying] = useState(null); // 플레이어에 띄운 영상
-  const closePlayer = useCallback(() => setPlaying(null), []);
-  const shown = tag ? SORTED_VIDEOS.filter(v => v.tags.includes(tag)) : SORTED_VIDEOS;
-  const pickTag = t => setTag(cur => (cur === t ? null : t)); // 같은 태그를 다시 누르면 전체
+// 영상 링크 누르기: 왼쪽 클릭이면 화면 위 플레이어로 열고, 휠 클릭 · Ctrl+클릭 등은 그대로 유튜브 새 탭
+// 휴대폰 · 태블릿이면 유튜브 앱으로 연다.
+// - 안드로이드: intent 주소로 유튜브 앱을 지정해 연다. 앱이 없으면 browser_fallback_url 의 유튜브 웹으로 간다
+// - 아이폰 · 아이패드: 같은 창에서 youtube.com 으로 가면 iOS 가 유튜브 앱으로 넘겨 준다 (유니버설 링크, 앱이 없으면 웹)
+const UA = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+const IS_ANDROID = /Android/i.test(UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS 는 맥처럼 보인다
+const appUrl = v => {
+  if (!IS_ANDROID) return videoUrl(v);
+  const path = v.shorts ? `shorts/${v.id}` : `watch?v=${v.id}`;
+  return `intent://www.youtube.com/${path}#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=${encodeURIComponent(videoUrl(v))};end`;
+};
+const playOnClick = (v, onPlay) => e => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (IS_ANDROID || IS_IOS) { window.location.href = appUrl(v); return; }
+  onPlay(v);
+};
 
+// 영상 한 편의 해시태그 (TAGS 순서, 파란 글씨). 누르면 아래 추천 영상 목록이 그 태그로 걸러진다
+function TagButtons({ tags, tag, onTag }) {
+  if (!tags.length) return null;
+  return (
+    <span className="qt-tags">
+      {[...tags].sort((a, b) => TAGS.indexOf(a) - TAGS.indexOf(b)).map(t => (
+        <button key={t} type="button" aria-pressed={tag === t} onClick={() => onTag(t)}>#{t}</button>
+      ))}
+    </span>
+  );
+}
+
+// 영상 한 줄: 썸네일(길이) + 제목 · 채널 · 길이. big: 오늘의 추천 영상 (썸네일이 더 크다)
+function VideoRow({ v, onPlay, big }) {
+  return (
+    <a className="qt-row" href={videoUrl(v)} target="_blank" rel="noopener noreferrer" onClick={playOnClick(v, onPlay)}>
+      <span className={`qt-thumb${big ? ' is-big' : ''}`}>
+        <img src={`https://i.ytimg.com/vi/${v.id}/${big ? 'hqdefault' : 'mqdefault'}.jpg`} alt="" loading={big ? undefined : 'lazy'} width="320" height="180" />
+        {v.sec ? <span className="qt-dur" aria-label={`길이 ${fmtDur(v.sec)}`}>{fmtDur(v.sec)}</span> : null}
+      </span>
+      <span className="qt-meta">
+        <span className="qt-title">{v.title}</span>
+        <span className="qt-sub">{v.channel}{v.shorts ? ' · 쇼츠' : ''}</span>
+      </span>
+    </a>
+  );
+}
+
+// 오늘의 추천 영상: 날마다 바뀌는 한 편 (해시태그를 누르면 아래 목록이 걸러진다)
+function TodayVideo({ onPlay, tag, onTag }) {
+  const v = pickToday();
+  if (!v) return null;
   return (
     <>
-      <div className="qt-h"><h2>추천 유튜브</h2></div>
-      <div className="qt-alltags" aria-label="해시태그로 거르기">
+      <div className="qt-h"><h2>오늘의 추천 영상</h2></div>
+      <div className="qt-card qt-today">
+        <VideoRow v={v} onPlay={onPlay} big />
+        <div style={{ paddingBottom: 14 }}><TagButtons tags={v.tags} tag={tag} onTag={onTag} /></div>
+      </div>
+    </>
+  );
+}
+
+function VideoSection({ onPlay, tag, onTag: pickTag }) {
+  const shown = tag ? SORTED_VIDEOS.filter(v => v.tags.includes(tag)) : SORTED_VIDEOS;
+  return (
+    <>
+      <div className="qt-h"><h2>추천 영상</h2><span>{shown.length}개</span></div>
+      <div className="qt-chips" role="group" aria-label="주제로 거르기">
+        <button type="button" aria-pressed={!tag} onClick={() => tag && pickTag(tag)}>전체</button>
         {TAGS.map(t => (
-          <button key={t} type="button" aria-pressed={tag === t} onClick={() => pickTag(t)}>#{t}</button>
+          <button key={t} type="button" aria-pressed={tag === t} onClick={() => pickTag(t)}>{t}</button>
         ))}
       </div>
-      {!VIDEOS.length ? <p className="qt-empty">추천 영상을 준비하고 있어요.</p>
-        : (
-          <ul className="qt-list">
-            {shown.map(v => (
-              <li key={v.id}>
-                <a className="qt-item" href={videoUrl(v)} target="_blank" rel="noopener noreferrer"
-                  onClick={e => {
-                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // 새 탭으로 열기는 그대로
-                    e.preventDefault();
-                    setPlaying(v);
-                  }}>
-                  <span className="qt-thumb">
-                    <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" width="320" height="180" />
-                    <svg className="qt-play" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.55)" /><path d="M10 8v8l6-4z" fill="#fff" /></svg>
-                    {v.sec ? <span className="qt-dur" aria-label={`길이 ${fmtDur(v.sec)}`}>{fmtDur(v.sec)}</span> : null}
-                  </span>
-                  <span className="qt-meta">
-                    <span className="qt-title">{v.title}</span>
-                    <span className="qt-sub">{v.channel}</span>
-                  </span>
-                </a>
-                {v.tags.length > 0 && (
-                  <div className="qt-tags">
-                    {[...v.tags].sort((a, b) => TAGS.indexOf(a) - TAGS.indexOf(b)).map(t => (
-                      <button key={t} type="button" aria-pressed={tag === t} onClick={() => pickTag(t)}>#{t}</button>
-                    ))}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      {playing && <VideoPlayer video={playing} onClose={closePlayer} />}
+      <div className="qt-card">
+        {!shown.length ? <p className="qt-empty">추천 영상을 준비하고 있어요.</p>
+          : (
+            <ul className="qt-list">
+              {shown.map(v => <li key={v.id}><VideoRow v={v} onPlay={onPlay} /></li>)}
+            </ul>
+          )}
+      </div>
     </>
   );
 }
 
 export default function MarketQuotes() {
+  const [playing, setPlaying] = useState(null); // 플레이어에 띄운 영상 (오늘의 추천 영상 · 추천 영상 공통)
+  const closePlayer = useCallback(() => setPlaying(null), []);
+  const [tag, setTag] = useState(null); // 고른 주제 (없으면 전체)
+  const pickTag = useCallback(t => setTag(cur => (cur === t ? null : t)), []); // 같은 주제를 다시 누르면 전체
   return (
-    <div>
+    <div className="qt-wrap">
       <style>{CSS}</style>
-      <div className="qt-h"><h2>투자 명언</h2></div>
       <QuoteBanner />
-      <VideoSection />
+      <TodayVideo onPlay={setPlaying} tag={tag} onTag={pickTag} />
+      <VideoSection onPlay={setPlaying} tag={tag} onTag={pickTag} />
+      {playing && <VideoPlayer video={playing} onClose={closePlayer} />}
     </div>
   );
 }

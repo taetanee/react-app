@@ -103,7 +103,7 @@ function IndexChart({ points, label, range, asOf }) {
   );
 }
 
-// MarketPage 의 '지수별 과거 수익률' 탭 내용. onAsOf: 데이터 기준일을 위쪽 공통 줄에 알려준다
+// MarketPage 의 '연도별 지수 수익률' 탭 내용. onAsOf: 데이터 기준일을 위쪽 공통 줄에 알려준다
 export default function MarketReturns({ onAsOf }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');

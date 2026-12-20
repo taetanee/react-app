@@ -614,7 +614,7 @@ export default function MarketSentiment({ onAsOf }) {
     <>
       <style>{CSS}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px 12px', flexWrap: 'wrap', margin: '0 0 12px', minHeight: 34 }}>
-        <div className="mk-seg" role="tablist" aria-label="미국 증시 현황 보기">
+        <div className="mk-seg" role="tablist" aria-label="실시간 미국 증시 보기">
           {VIEWS.map(o => (
             <button key={o.id} type="button" role="tab" aria-selected={o.id === view} onClick={() => setView(o.id)}>{o.label}</button>
           ))}

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import MarketSentiment from './MarketSentiment';
 import MarketReturns from './MarketReturns';
 import MarketCap from './MarketCap';
 import MarketCalculator from './MarketCalculator';
+import MarketBacktest from './MarketBacktest';
 import MarketEtf from './MarketEtf';
 import PensionPage from '../pension/PensionPage';
 import MarketQuotes from './MarketQuotes';
@@ -13,14 +14,16 @@ import MarketQuotes from './MarketQuotes';
 // 탭마다 주소가 따로 있어(/market, /market/returns) 링크 공유 · 뒤로가기가 탭을 기억한다.
 // 두 탭은 한 번 열리면 계속 붙어 있어서(숨기기만 함) 다시 눌러도 바로 보이고 데이터를 다시 받지 않는다.
 
+// lines: 휴대폰 원형 메뉴 조각에 이름 전체를 넣을 때의 줄 나눔 (조각 폭이 좁아 두 줄로)
 const TABS = [
-  { id: 'sentiment', emoji: '🗽', label: '미국 증시 현황', to: '/market', Content: MarketSentiment },
-  { id: 'returns', emoji: '📊', label: '지수별 과거 수익률', to: '/market/returns', Content: MarketReturns },
-  { id: 'calculator', emoji: '🧮', label: '지수별 미래 수익 계산', to: '/market/calculator', Content: MarketCalculator },
-  { id: 'pension', emoji: '🧓', label: '연금 계산', to: '/market/pension', Content: PensionPage },
-  { id: 'etf', emoji: '⭐', label: '인기 ETF', to: '/market/etf', Content: MarketEtf },
-  { id: 'marketcap', emoji: '🏢', label: '회사 시가총액', to: '/market/marketcap', Content: MarketCap },
-  { id: 'quotes', emoji: '📜', label: '투자 명언', to: '/market/quotes', Content: MarketQuotes },
+  { id: 'sentiment', emoji: '🗽', label: '실시간 미국 증시', lines: ['실시간', '미국 증시'], to: '/market', Content: MarketSentiment },
+  { id: 'returns', emoji: '📊', label: '연도별 지수 수익률', lines: ['연도별', '지수 수익률'], to: '/market/returns', Content: MarketReturns },
+  { id: 'calculator', emoji: '🧮', label: '지수 수익 계산', lines: ['지수', '수익 계산'], to: '/market/calculator', Content: MarketCalculator },
+  { id: 'backtest', emoji: '🧪', label: '지수 백테스트', lines: ['지수', '백테스트'], to: '/market/backtest', Content: MarketBacktest },
+  { id: 'pension', emoji: '🧓', label: '연금 계산', lines: ['연금 계산'], to: '/market/pension', Content: PensionPage },
+  { id: 'etf', emoji: '⭐', label: '인기 ETF', lines: ['인기 ETF'], to: '/market/etf', Content: MarketEtf },
+  { id: 'marketcap', emoji: '🏢', label: '회사 시가총액', lines: ['회사', '시가총액'], to: '/market/marketcap', Content: MarketCap },
+  { id: 'quotes', emoji: '🧘', label: '투자 마인드', lines: ['투자 마인드'], to: '/market/quotes', Content: MarketQuotes },
 ];
 
 // 두 탭이 함께 쓰는 색 변수 · 바탕 · 글꼴
@@ -78,19 +81,53 @@ const CSS = `
 .mk-more.prev { left: 0; justify-content: flex-start; background: linear-gradient(to left, transparent, var(--surface) 55%); }
 .mk-more svg { width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.18); padding: 5px; box-sizing: border-box; }
 .mk-more:focus-visible svg { outline: 2px solid var(--series-1); outline-offset: 2px; }
-/* 휴대폰: 한 줄 그대로, 넘치는 건 < > 로 */
+/* 휴대폰: 위 메뉴 줄 대신 [메뉴 버튼 · 지금 메뉴 이름] 한 줄 (화면 위에 붙어 있음) → 원형 7조각 메뉴 (RadialMenu) */
+.mk-mtitle, .mk-mbtn, .mk-radial { display: none; }
 @media (max-width: 560px) {
-  .mk-header-in { padding: 0 8px; }
-  .mk-nav-wrap { width: 100%; }
-  .mk-nav a { padding: 10px 10px 8px; font-size: 12px; }
-  .mk-emoji { font-size: 18px; }
+  .mk-header { position: sticky; top: 0; z-index: 800; }
+  /* 메뉴 버튼은 왼쪽, 지금 메뉴 이름은 화면 가운데: 양옆을 같은 1fr 로 두어 가운데 칸이 화면 가운데에 온다
+     (이름이 길어 자리가 모자라면 이름을 자르지 않고 가운데에서 조금 오른쪽으로 밀린다) */
+  .mk-header-in { padding: 0 10px; display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; gap: 8px; }
+  .mk-mbtn { grid-column: 1; justify-self: start; }
+  .mk-mtitle { grid-column: 2; justify-content: center; }
+  @media (max-width: 360px) { .mk-mtitle { font-size: 16px; } }
+  .mk-nav-wrap { display: none; }
+  .mk-mtitle { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 12px 0; font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .mk-mtitle span { font-size: 20px; line-height: 1; }
+  .mk-mtitle b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mk-mbtn { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 11px; border-radius: 20px; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--surface); color: var(--text-primary); font: inherit; font-size: 13.5px; font-weight: 700;
+    transition: transform .12s ease, border-color .2s ease; }
+  .mk-mbtn:hover { border-color: var(--text-muted); }
+  .mk-mbtn:active { transform: scale(.96); }
+  .mk-mbtn[aria-expanded="true"] { border-color: var(--series-1); color: var(--series-1); }
+  .mk-mbtn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  /* 원형 메뉴: 제목 줄 바로 아래부터 어두워지고, 메뉴 버튼 밑에서 펼쳐진다 (제목 줄은 밝게 남아 지금 메뉴 · 닫을 버튼이 보인다) */
+  .mk-radial { display: flex; position: fixed; left: 0; right: 0; bottom: 0; top: var(--mk-head, 64px); flex-direction: column; align-items: center; gap: 12px;
+    padding-top: 18px; background: rgba(17,17,16,.55); animation: mk-fade .18s ease-out; }
+  .mk-radial-q { font-size: 14px; font-weight: 700; color: #fff; }
+  .mk-radial-pie { position: relative; width: min(340px, 92vw); aspect-ratio: 1; transform-origin: 20% 0; animation: mk-pie-in .24s cubic-bezier(.2,.8,.2,1); }
+  .mk-radial-pie > svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 28px rgba(0,0,0,.28)); }
+  .mk-wedge path { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; transition: fill .15s ease; }
+  .mk-wedge text { fill: var(--text-primary); font-weight: 700; }
+  .mk-wedge:hover path, .mk-wedge:active path { fill: var(--grid); }
+  .mk-wedge[aria-current="page"] path { fill: var(--series-1); }
+  .mk-wedge[aria-current="page"] text { fill: #fff; font-weight: 800; }
+  .mk-wedge:focus { outline: none; }
+  .mk-wedge:focus-visible path { stroke: var(--text-primary); stroke-width: 3; }
+  .mk-radial-close { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 33%; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #111110; color: #fff; font: inherit; font-size: 11px; font-weight: 700; }
+  .mk-radial-close:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 }
+@keyframes mk-fade { from { opacity: 0; } }
+@keyframes mk-pie-in { from { opacity: 0; transform: translateY(-16px) scale(.6) rotate(-25deg); } }
+@media (prefers-reduced-motion: reduce) { .mk-radial, .mk-radial-pie { animation: none; } .mk-mbtn, .mk-wedge path { transition: none; } }
 /* PC: 메뉴가 늘어 본문 폭(760px)에 다 안 들어가므로, 머리 막대만 더 넓게 쓰고 메뉴를 가운데에 둔다 (좁아지면 위처럼 < > 로) */
 @media (min-width: 800px) {
   .mk-header-in { max-width: 1040px; justify-content: center; }
 }
 .mk-wrap { max-width: 760px; margin: 0 auto; padding: 14px 20px 56px; box-sizing: border-box; }
-/* 탭 안의 기간 고르기 (시장 심리 · 지수별 과거 수익률) */
+/* 탭 안의 기간 고르기 (시장 심리 · 연도별 지수 수익률) */
 .mk-select { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
 .mk-select select { font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text-primary); cursor: pointer;
   padding: 7px 30px 7px 12px; border: 1.5px solid var(--border); border-radius: 9px; background: var(--surface);
@@ -175,6 +212,8 @@ export default function MarketPage({ tab = 'sentiment' }) {
       <header className="mk-header">
         <div className="mk-header-in">
           <Nav tab={tab} />
+          <RadialMenu tab={tab} />
+          <MobileTitle tab={tab} />
         </div>
       </header>
       <div className="mk-wrap">
@@ -249,6 +288,108 @@ function Nav({ tab }) {
       {edge.prev && <MoreButton dir="prev" onClick={() => ref.current.scrollBy({ left: -ref.current.clientWidth * 0.7 })} />}
       {edge.next && <MoreButton dir="next" onClick={() => ref.current.scrollBy({ left: ref.current.clientWidth * 0.7 })} />}
     </div>
+  );
+}
+
+// 휴대폰: 위 메뉴 줄 대신 지금 메뉴 이름
+function MobileTitle({ tab }) {
+  const t = TABS.find(x => x.id === tab);
+  return <h1 className="mk-mtitle"><span aria-hidden="true">{t.emoji}</span><b>{t.label}</b></h1>;
+}
+
+// 원형 메뉴 조각 모양: 바깥 반지름 R, 안쪽 반지름 r (가운데 닫기 버튼 자리), 7조각 중 첫 조각이 맨 위
+const PIE = { size: 300, R: 146, r: 50 };
+const WEDGES = TABS.map((t, i) => {
+  const c = PIE.size / 2;
+  const step = (2 * Math.PI) / TABS.length;
+  const a0 = -Math.PI / 2 - step / 2 + i * step;
+  const a1 = a0 + step;
+  const at = (rad, a) => `${(c + rad * Math.cos(a)).toFixed(1)},${(c + rad * Math.sin(a)).toFixed(1)}`;
+  const mid = (a0 + a1) / 2;
+  const lr = (PIE.R + PIE.r) / 2 + 6; // 조각 가운데보다 조금 바깥 (폭이 넓은 쪽)
+  return {
+    ...t,
+    d: `M${at(PIE.R, a0)}A${PIE.R},${PIE.R} 0 0 1 ${at(PIE.R, a1)}L${at(PIE.r, a1)}A${PIE.r},${PIE.r} 0 0 0 ${at(PIE.r, a0)}Z`,
+    x: c + lr * Math.cos(mid),
+    y: c + lr * Math.sin(mid),
+  };
+});
+
+/**
+ * 휴대폰 메뉴: 위 제목 줄 왼쪽 '메뉴' 버튼 → 화면이 어두워지며 그 아래로 원이 7조각으로 펼쳐진다 (지금 메뉴 조각은 파랑).
+ * 조각을 누르면 그 메뉴로, 가운데 닫기 · 바깥 · Esc 로 닫는다. 열리면 지금 메뉴 조각에 초점, 닫으면 메뉴 버튼으로 돌려준다
+ */
+function RadialMenu({ tab }) {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const btnRef = useRef(null);
+  const pieRef = useRef(null);
+  const [headH, setHeadH] = useState(64);
+  const toggle = () => {
+    const head = btnRef.current?.closest('.mk-header');
+    if (head) setHeadH(Math.round(head.getBoundingClientRect().bottom));
+    setOpen(o => !o);
+  };
+  const close = useCallback((refocus = true) => {
+    setOpen(false);
+    if (refocus) setTimeout(() => btnRef.current?.focus({ preventScroll: true }), 0);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    pieRef.current?.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden'; // 열린 동안 뒤 화면이 밀리지 않게
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [open, close]);
+
+  const go = (e, to) => {
+    e.preventDefault();
+    close(false);
+    navigate(to);
+  };
+
+  return (
+    <>
+      <button ref={btnRef} type="button" className="mk-mbtn" aria-haspopup="dialog" aria-expanded={open} onClick={toggle}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        메뉴
+      </button>
+      {open && (
+        <div className="mk-radial" role="dialog" aria-modal="true" aria-label="시장 메뉴" style={{ '--mk-head': `${headH}px` }}
+          onClick={e => { if (e.target === e.currentTarget) close(); }}>
+          <span className="mk-radial-q" aria-hidden="true">어디로 갈까요?</span>
+          <div ref={pieRef} className="mk-radial-pie">
+            <svg viewBox={`0 0 ${PIE.size} ${PIE.size}`}>
+              {WEDGES.map(w => (
+                <a key={w.id} href={w.to} className="mk-wedge" aria-label={w.label} aria-current={w.id === tab ? 'page' : undefined}
+                  onClick={e => go(e, w.to)}>
+                  <path d={w.d} />
+                  {/* 이모지 + 이름 1~2줄을 조각 가운데에 세로로 맞춘다 */}
+                  <text x={w.x} y={w.y - 6 - (w.lines.length - 1) * 7} textAnchor="middle" fontSize="20" aria-hidden="true">{w.emoji}</text>
+                  <text x={w.x} y={w.y + 13 - (w.lines.length - 1) * 7} textAnchor="middle" fontSize="11.5" aria-hidden="true">
+                    {w.lines.map((ln, i) => <tspan key={ln} x={w.x} dy={i ? 14 : 0}>{ln}</tspan>)}
+                  </text>
+                </a>
+              ))}
+            </svg>
+            <button type="button" className="mk-radial-close" onClick={() => close()}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+              닫기
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

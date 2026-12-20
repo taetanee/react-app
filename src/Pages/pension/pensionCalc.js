@@ -3,7 +3,8 @@
 //   · DC형: 회사가 일하는 동안 해마다 그해 연봉의 1/12 을 넣는다 (내가 굴림)
 //   · DB형: 퇴직하는 해에 '마지막 월급 × 근속연수' 를 한 번에 받는다 (수익률과 상관없음)
 //   · 연봉은 해마다 연봉 상승률만큼 오른다
-// - 받기: max(55세, 퇴직 나이) 부터 개인연금 · 퇴직연금을 따로, 모인 돈을 연 4% 로 굴리면서 90세까지 매달 같은 돈으로 나눠 받는다 (세금 빼기 전).
+// - 받기: max(55세, 퇴직 나이) 부터 개인연금 · 퇴직연금을 따로, 모인 돈을 연 4% 로 굴리면서 90세까지 나눠 받는다 (세금 빼기 전).
+//   국민연금처럼 받는 돈을 해마다 물가만큼 늘려, 지금 돈 가치로 매달 같은 돈을 받는다 (실질 수익률 = 1.04 / 1.02 - 1 로 나눔).
 //   표는 그 뒤로 남은 돈이 줄어드는 모습을 65세까지 보여준다.
 // - 65세: 위 금액 + 국민연금. 직접 넣은 예상액(지금 돈 가치)이 있으면 그 값, 없으면 연봉으로 대략 어림한다:
 //   월 ≈ 소득대체율 43% × (A값 + 내 월급) / 2 × 가입 연수 / 40. 27세부터 59세까지(33년) 넣는다고 본다.
@@ -20,26 +21,27 @@ const NPS_B_MAX = 637;          // 내 월소득 상한 (만 원)
 const NPS_REPLACEMENT = 0.43;   // 소득대체율 (40년 가입 기준)
 const NPS_YEARS = 33;           // 27 ~ 59세
 
-export const RECOMMEND = 250;   // 전문가 최소 권고 월 수령액(만 원). 65세 총 수령액과 비교한다
+export const RECOMMEND = 230;   // 권고 월 수령액(만 원) = 국민연금 130 + 지금 돈 3억을 4% 룰로 꺼내 쓰는 몫 100 (3억 × 4% ÷ 12). 65세 총 수령액과 비교한다
 export const COMPANY_SHARE = 1 / 12; // DC형 회사 납입: 해마다 연봉의 1/12 (법정 최소)
 
-// 화면에서 받는 건 출생 연도 · 연봉 · 월 납입금 · 개인연금 현재 납입 총액(saved). 나머지는 이 값으로 고정 (기대 수익률 6% 등)
-// saved: 모아 둔 돈 · type: 'dc' | 'db' · joinYear: 입사 연도(DB형) · retireAge: 퇴직 나이 · raise: 연봉 상승률(%) · npsInput: 국민연금 예상액(0 = 자동)
-export const DEFAULTS = { birthYear: THIS_YEAR - 36, salary: 5000, monthly: 30, rate: 6, saved: 0, type: 'dc', joinYear: 2017, retireAge: 55, raise: 3, npsInput: 0 };
+// 화면에서 받는 건 출생 연도 · 연봉 · 월 납입금 · 개인연금 모은 돈(saved) · DC형 퇴직연금 모은 돈(retSaved). 나머지는 이 값으로 고정 (기대 수익률 6% 등)
+// saved: 개인연금에 모아 둔 돈 · retSaved: 회사가 지금까지 DC 계좌에 넣어 쌓인 돈 (DB형이면 안 씀) · type: 'dc' | 'db' · joinYear: 입사 연도(DB형) · retireAge: 퇴직 나이 · raise: 연봉 상승률(%) · npsInput: 국민연금 예상액(0 = 자동)
+export const DEFAULTS = { birthYear: THIS_YEAR - 36, salary: 5000, monthly: 30, rate: 6, saved: 0, retSaved: 0, type: 'dc', joinYear: 2017, retireAge: 55, raise: 3, npsInput: 0 };
 
-export function calc({ birthYear, salary, monthly, rate, saved, type, joinYear, retireAge, raise, npsInput }) {
+export function calc({ birthYear, salary, monthly, rate, saved, retSaved = 0, type, joinYear, retireAge, raise, npsInput }) {
   const ageNow = THIS_YEAR - birthYear;
   const payoutAge = Math.max(PAYOUT_AGE, retireAge);
   const real = n => 1 / (1 + INFLATION / 100) ** n; // n년 뒤 돈 → 지금 돈 가치
-  const i = PAYOUT_RATE / 100 / 12;
+  const i = ((1 + PAYOUT_RATE / 100) / (1 + INFLATION / 100)) ** (1 / 12) - 1; // 받는 동안의 실질 월 수익률
   const months = (LIFE_AGE - payoutAge) * 12;
 
   // 개인연금(모아 둔 돈 + 월 납입금)과 퇴직연금(회사 납입)을 따로 굴리고 따로 나눠 받는다. 표에는 둘을 더해 보여준다
   const annuity = v => (v > 0 ? (v * i) / (1 - (1 + i) ** -months) : 0);
   const rows = [];
-  const pot = { p: saved, r: 0 };       // 명목 금액
-  const monthlyNom = { p: 0, r: 0 };    // 받기 시작할 때 매달 받는 돈 (명목)
-  let principal = saved;                // 넣은 돈 합계 (지금 돈 가치)
+  const retStart = type === 'dc' ? retSaved : 0; // DC형: 이미 쌓인 퇴직연금에서 시작
+  const pot = { p: saved, r: retStart }; // 명목 금액
+  const monthlyReal = { p: 0, r: 0 };   // 매달 받는 돈 (지금 돈 가치, 받는 내내 같음)
+  let principal = saved + retStart;     // 넣은 돈 합계 (지금 돈 가치)
   let dbLump = 0;                       // DB형 퇴직금 (지금 돈 가치)
   for (let age = ageNow, n = 1; age <= NPS_AGE; age++, n++) {
     const pay = salary * (1 + raise / 100) ** (n - 1); // 그해 연봉
@@ -56,16 +58,17 @@ export function calc({ birthYear, salary, monthly, rate, saved, type, joinYear, 
       pot.p = pot.p * (1 + rate / 100) + addP;
       pot.r = pot.r * (1 + rate / 100) + addR;
       principal += (addP + addR) * real(n);
-      if (age === payoutAge) { monthlyNom.p = annuity(pot.p); monthlyNom.r = annuity(pot.r); }
+      if (age === payoutAge) { monthlyReal.p = annuity(pot.p * real(n)); monthlyReal.r = annuity(pot.r * real(n)); }
     } else {
-      for (const k of ['p', 'r']) pot[k] = Math.max(0, pot[k] * (1 + PAYOUT_RATE / 100) - monthlyNom[k] * 12);
+      // 그해 실제로 빠지는 돈(명목) = 지금 돈 가치 금액 × 그동안 오른 물가
+      for (const k of ['p', 'r']) pot[k] = Math.max(0, pot[k] * (1 + PAYOUT_RATE / 100) - (monthlyReal[k] * 12) / real(n));
     }
     const t = (pot.p + pot.r) * real(n);
-    rows.push({ age, year: birthYear + age, n, paying, principal, total: t, gain: !paying && principal ? (t / principal - 1) * 100 : null });
+    rows.push({ age, year: birthYear + age, n, paying, principal, total: t, personal: pot.p * real(n), retirement: pot.r * real(n),
+      gain: !paying && principal ? (t / principal - 1) * 100 : null });
   }
-  const atPayout = real(Math.max(1, payoutAge - ageNow + 1));
-  const personal = monthlyNom.p * atPayout;   // 개인연금 월 (지금 돈 가치)
-  const retirement = monthlyNom.r * atPayout; // 퇴직연금 월 (지금 돈 가치)
+  const personal = monthlyReal.p;   // 개인연금 월 (지금 돈 가치)
+  const retirement = monthlyReal.r; // 퇴직연금 월 (지금 돈 가치)
 
   const b = Math.min(salary / 12, NPS_B_MAX);
   const npsAuto = salary > 0 ? NPS_REPLACEMENT * ((NPS_A + b) / 2) * (NPS_YEARS / 40) : 0;
